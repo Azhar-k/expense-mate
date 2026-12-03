@@ -360,7 +360,7 @@ public class ScreensTest {
 
         activity.openTab(R.id.navigation_bills);
         settle();
-        assertEquals("Bills", title());
+        assertEquals("Recurring", title());
         assertShows("Phone bill");
         assertShows("Ended");
         assertShows("1 unpaid from earlier months");

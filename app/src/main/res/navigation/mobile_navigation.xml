@@ -16,8 +16,8 @@
 
     <fragment
         android:id="@+id/navigation_bills"
-        android:name="com.example.expensemate.ui.bills.BillsFragment"
-        android:label="Bills" />
+        android:name="com.example.expensemate.ui.bills.RecurringFragment"
+        android:label="Recurring" />
 
     <fragment
         android:id="@+id/navigation_money"

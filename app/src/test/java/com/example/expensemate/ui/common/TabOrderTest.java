@@ -54,7 +54,7 @@ public class TabOrderTest {
         for (int i = 0; i < chosen.size(); i++) {
             assertEquals((int) chosen.get(i), menu.getItem(i).getItemId());
         }
-        assertEquals("Bills · Home · Activity · Wallet", TabOrder.BOTTOM.summary(context));
+        assertEquals("Recurring · Home · Activity · Wallet", TabOrder.BOTTOM.summary(context));
     }
 
     @Test
@@ -62,7 +62,7 @@ public class TabOrderTest {
         List<Integer> sections = WalletFragment.SECTIONS.saved(context);
         WalletFragment.SECTIONS.save(context, Arrays.asList(sections.get(2), sections.get(0), sections.get(1)));
         assertEquals("Accounts · Budgets · Funds", WalletFragment.SECTIONS.summary(context));
-        assertEquals("Home · Wallet · Activity · Bills", TabOrder.BOTTOM.summary(context));
+        assertEquals("Home · Wallet · Activity · Recurring", TabOrder.BOTTOM.summary(context));
     }
 
     @Test

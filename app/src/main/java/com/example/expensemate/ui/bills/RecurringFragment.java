@@ -18,7 +18,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.expensemate.R;
 import com.example.expensemate.data.RecurringPayment;
-import com.example.expensemate.databinding.FragmentBillsBinding;
+import com.example.expensemate.databinding.FragmentRecurringBinding;
 import com.example.expensemate.databinding.ItemBillRowBinding;
 import com.example.expensemate.service.BillReminderScheduler;
 import com.example.expensemate.ui.common.TransactionText;
@@ -44,11 +44,11 @@ import java.util.Locale;
 import java.util.Map;
 
 /** One month of bills or fund top-ups, which can be stepped back through to see what was paid and missed. */
-public class BillsFragment extends Fragment {
+public class RecurringFragment extends Fragment {
     /** Bills can be paid a month ahead, but no further. */
     private static final int MONTHS_AHEAD = 1;
 
-    private FragmentBillsBinding binding;
+    private FragmentRecurringBinding binding;
     private RecurringPaymentsViewModel viewModel;
     private List<RecurringPayment> allBills = new ArrayList<>();
     private BillLedger ledger = BillLedger.EMPTY;
@@ -74,7 +74,7 @@ public class BillsFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState) {
-        binding = FragmentBillsBinding.inflate(inflater, container, false);
+        binding = FragmentRecurringBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
@@ -127,7 +127,7 @@ public class BillsFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        ((AppCompatActivity) requireActivity()).getSupportActionBar().setTitle("Bills");
+        ((AppCompatActivity) requireActivity()).getSupportActionBar().setTitle("Recurring");
     }
 
     // Reminders need notifications; asked once, here, where they make sense. Settings can ask again.
