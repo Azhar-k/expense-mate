@@ -155,6 +155,33 @@ public class BillsTest {
     }
 
     @Test
+    public void linkingListsOwedBillsByDueDateThenDoneOnesLatestPaidFirst() {
+        RecurringPayment rent = bill("Rent", 20);
+        RecurringPayment phone = bill("Phone", 5); // Due 5 Oct, late
+        RecurringPayment gym = bill("Gym", 15);
+        RecurringPayment water = bill("Water", 1);
+        RecurringPayment power = bill("Power", 3);
+        RecurringPayment later = bill("Later", 1);
+        for (RecurringPayment each : Arrays.asList(rent, phone, gym, water, power)) {
+            each.setStartPeriod(OCTOBER);
+        }
+        later.setStartPeriod(202612); // Not started yet
+        RecurringPayment old = bill("Old", 25); // August's is still owed though October's is paid
+        old.setStartPeriod(202608);
+        BillLedger ledger = ledger(
+                BillPayment.paid(water, OCTOBER, date(2026, Calendar.OCTOBER, 2), null),
+                BillPayment.paid(power, OCTOBER, date(2026, Calendar.OCTOBER, 8), null),
+                paid(old, OCTOBER), paid(old, SEPTEMBER));
+
+        List<String> names = new ArrayList<>();
+        for (RecurringPayment each : Bills.sortForLinking(
+                Arrays.asList(rent, later, water, gym, power, phone, old), ledger, TODAY)) {
+            names.add(each.getName());
+        }
+        assertEquals(Arrays.asList("Old", "Phone", "Gym", "Rent", "Power", "Water", "Later"), names);
+    }
+
+    @Test
     public void periodsCountMonthsAcrossYears() {
         assertEquals(202701, Periods.plus(202612, 1));
         assertEquals(202512, Periods.plus(202601, -1));

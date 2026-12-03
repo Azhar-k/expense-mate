@@ -9,7 +9,9 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Works out where a recurring payment stands in a given month. Each month is paid or skipped on its
@@ -155,6 +157,47 @@ public final class Bills {
             return byGroup != 0 ? byGroup : Integer.compare(a.getDueDay(), b.getDueDay());
         });
         return sorted;
+    }
+
+    /**
+     * For picking the bill a payment made on {@code day} pays: ones still owed for that month or an
+     * earlier one first, by the due date of the month the payment would pay, earliest first; then ones
+     * done for that month, latest paid first; then ended and not started ones.
+     */
+    public static List<RecurringPayment> sortForLinking(List<RecurringPayment> bills, BillLedger ledger, Calendar day) {
+        int own = Periods.of(day);
+        Map<Long, Long> dueAt = new HashMap<>();
+        Map<Long, Long> paidAt = new HashMap<>();
+        for (RecurringPayment bill : bills) {
+            int period = periodToPay(bill, ledger, day);
+            boolean doneThisMonth = isDone(statusOf(bill, ledger, own, day));
+            // Done this month with nothing older owed counts as done, though next month is owed
+            if (period != 0 && !(doneThisMonth && period > own)) {
+                dueAt.put(bill.getId(), dueDate(bill, period).getTimeInMillis());
+            } else if (doneThisMonth) {
+                Date paidOn = paidOn(bill, ledger, own);
+                paidAt.put(bill.getId(), paidOn != null ? paidOn.getTime() : Long.MIN_VALUE);
+            }
+        }
+        List<RecurringPayment> sorted = sortByDueDay(bills);
+        Collections.sort(sorted, (a, b) -> {
+            int byGroup = Integer.compare(linkGroup(a, dueAt, paidAt), linkGroup(b, dueAt, paidAt));
+            if (byGroup != 0) {
+                return byGroup;
+            }
+            if (dueAt.containsKey(a.getId())) {
+                return Long.compare(dueAt.get(a.getId()), dueAt.get(b.getId()));
+            }
+            if (paidAt.containsKey(a.getId())) {
+                return Long.compare(paidAt.get(b.getId()), paidAt.get(a.getId()));
+            }
+            return 0; // Ended or not started: stay by due day
+        });
+        return sorted;
+    }
+
+    private static int linkGroup(RecurringPayment bill, Map<Long, Long> dueAt, Map<Long, Long> paidAt) {
+        return dueAt.containsKey(bill.getId()) ? 0 : paidAt.containsKey(bill.getId()) ? 1 : 2;
     }
 
     private static List<RecurringPayment> sortByDueDay(List<RecurringPayment> bills) {

@@ -25,6 +25,8 @@ import com.example.expensemate.databinding.SheetTransactionFormBinding;
 import com.example.expensemate.ui.common.ExpandedSheet;
 import com.example.expensemate.ui.common.Pickers;
 import com.example.expensemate.ui.common.Ui;
+import com.example.expensemate.util.BillLedger;
+import com.example.expensemate.util.Bills;
 import com.example.expensemate.util.Currencies;
 import com.example.expensemate.util.Money;
 import com.example.expensemate.viewmodel.AccountViewModel;
@@ -73,6 +75,7 @@ public class TransactionFormSheet extends ExpandedSheet {
     private AccountChips toAccount;
     private List<Category> categories = new ArrayList<>();
     private List<RecurringPayment> bills = new ArrayList<>();
+    private BillLedger billLedger = BillLedger.EMPTY;
     private String selectedCategory;
     // Guessed from past transactions for a row still waiting for review; shown picked, saved only if kept
     private String suggestedCategory;
@@ -187,7 +190,10 @@ public class TransactionFormSheet extends ExpandedSheet {
         });
         binding.chipDate.setText(dateFormat.format(date.getTime()));
         binding.chipDate.setOnClickListener(v -> Pickers.pickDateTime(getChildFragmentManager(), date,
-                () -> binding.chipDate.setText(dateFormat.format(date.getTime()))));
+                () -> {
+                    binding.chipDate.setText(dateFormat.format(date.getTime()));
+                    showBills();
+                }));
         binding.chipMore.setOnClickListener(v -> {
             binding.groupMore.setVisibility(View.VISIBLE);
             binding.chipMore.setVisibility(View.GONE);
@@ -267,13 +273,12 @@ public class TransactionFormSheet extends ExpandedSheet {
         });
         billsViewModel.getRecurringPayments().observe(getViewLifecycleOwner(), list -> {
             bills = list;
-            List<String> names = new ArrayList<>();
-            names.add(NO_BILL);
-            for (RecurringPayment bill : list) {
-                names.add(bill.getName());
-            }
-            Ui.setDropdownItems(binding.etBill, names);
+            showBills();
             fillBillForEdit();
+        });
+        billsViewModel.getPayments().observe(getViewLifecycleOwner(), payments -> {
+            billLedger = BillLedger.of(payments);
+            showBills();
         });
 
         if (isEditing()) {
@@ -334,6 +339,7 @@ public class TransactionFormSheet extends ExpandedSheet {
         binding.etAmount.setText(Money.plain(transaction.getAmount()));
         date.setTime(transaction.getDate());
         binding.chipDate.setText(dateFormat.format(date.getTime()));
+        showBills();
         binding.etNote.setText(transaction.getDescription());
         binding.etReceiver.setText(transaction.getReceiverName());
         if (transaction.isTransfer()) {
@@ -403,6 +409,16 @@ public class TransactionFormSheet extends ExpandedSheet {
             fund.select(editing.getFundId());
             account.select(editing.getAccountId());
         }
+    }
+
+    /** Bills still owed come first, nearest due first, then ones done this month, latest paid first. */
+    private void showBills() {
+        List<String> names = new ArrayList<>();
+        names.add(NO_BILL);
+        for (RecurringPayment bill : Bills.sortForLinking(bills, billLedger, date)) {
+            names.add(bill.getName());
+        }
+        Ui.setDropdownItems(binding.etBill, names);
     }
 
     private void fillBillForEdit() {
