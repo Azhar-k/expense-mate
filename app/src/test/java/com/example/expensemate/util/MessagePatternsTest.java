@@ -23,6 +23,18 @@ public class MessagePatternsTest {
     }
 
     @Test
+    public void pluxeeSpendsAreReadWhateverTheTimeLooksLike() {
+        MessagePattern pluxee = DefaultMessagePatterns.byKey("pluxee_debit");
+        for (String time : new String[] { "13:18:27", "13:54:8", "9:39:10", "9:5:3" }) {
+            Transaction t = read(pluxee, "Rs. 10.00 spent from Pluxee  Meal Card wallet, card no.xx4227 on 24-11-2026 "
+                    + time + " at EATGOOD TEC . Avl bal Rs.3246.54. Not you call 18002106919");
+            assertNotNull(time, t);
+            assertEquals(time, "EATGOOD TEC", t.getReceiverName());
+            assertEquals(10.0, t.getAmount(), 0.001);
+        }
+    }
+
+    @Test
     public void namedGroupsGiveTheAmountAndMerchant() {
         MessagePattern pattern = new MessagePattern("UK", "DEBIT",
                 "You paid £(?<amount>[\\d,.]+) to (?<merchant>.+?) on");

@@ -15,7 +15,21 @@ import java.util.List;
 public final class DefaultMessagePatterns {
     private static final String AMOUNT = "(?<amount>\\d+(?:,\\d+)*(?:\\.\\d{2})?)";
 
+    /** The Pluxee spend pattern up to version 20, which missed times written without leading zeros. */
+    static final String PLUXEE_DEBIT_UNTIL_20 = "Rs\\.? " + AMOUNT + " spent from Pluxee\\s+Meal Card wallet, "
+            + "card no\\.(?:xx\\d+)? on (\\d{1,2}-\\d{2}-\\d{4} \\d{2}:\\d{2}:\\d{2}) at (?<merchant>.+?)\\.\\s*Avl bal";
+
     private DefaultMessagePatterns() {
+    }
+
+    /** The shipped pattern with this key, or null if there is none. */
+    public static MessagePattern byKey(String key) {
+        for (MessagePattern pattern : all()) {
+            if (key.equals(pattern.getBuiltinKey())) {
+                return pattern;
+            }
+        }
+        return null;
     }
 
     public static List<MessagePattern> all() {
@@ -58,9 +72,10 @@ public final class DefaultMessagePatterns {
                         + "(?:RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH \\d+|has been received on your ICICI Bank Credit Card)");
         cardPayment.setCounterparty("Credit card payment");
         cardPayment.setExcludeFromSummary(true);
+        // Pluxee leaves out leading zeros in the time, as in 9:39:10 or 13:54:8
         add(list, "pluxee_debit", "Pluxee meal card spend", "DEBIT",
                 "Rs\\.? " + AMOUNT + " spent from Pluxee\\s+Meal Card wallet, card no\\.(?:xx\\d+)? "
-                        + "on (\\d{1,2}-\\d{2}-\\d{4} \\d{2}:\\d{2}:\\d{2}) at (?<merchant>.+?)\\.\\s*Avl bal");
+                        + "on (\\d{1,2}-\\d{1,2}-\\d{4} \\d{1,2}:\\d{1,2}:\\d{1,2}) at (?<merchant>.+?)\\.\\s*Avl bal");
         add(list, "pluxee_credit", "Pluxee meal card credit", "CREDIT",
                 "Your Pluxee Card(?: xx\\d+)? has been (?:successfully )?credited with (?:Rs\\.?|INR) ?"
                         + "(?<amount>\\d+(?:\\.\\d{2})?) (?:towards\\s+Meal Wallet|as a reversal against a previous transaction) "

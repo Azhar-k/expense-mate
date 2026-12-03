@@ -19,7 +19,7 @@ import java.util.List;
 import androidx.annotation.NonNull;
 import com.example.expensemate.util.Currencies;
 
-@Database(entities = {Transaction.class, Category.class, RecurringPayment.class, Account.class, CounterpartyCategory.class, Loan.class, MessagePattern.class, Budget.class, BudgetCategory.class, Fund.class, BillPayment.class, Receipt.class}, version = 20, exportSchema = false)
+@Database(entities = {Transaction.class, Category.class, RecurringPayment.class, Account.class, CounterpartyCategory.class, Loan.class, MessagePattern.class, Budget.class, BudgetCategory.class, Fund.class, BillPayment.class, Receipt.class}, version = 21, exportSchema = false)
 @TypeConverters(Converters.class)
 public abstract class AppDatabase extends RoomDatabase {
     private static volatile AppDatabase INSTANCE;
@@ -361,6 +361,37 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    // The Pluxee spend pattern missed times without leading zeros, and the catch-all debit pattern
+    // then took the wallet's name as the merchant. The pattern is fixed where nobody edited it, and
+    // the rows it misread get their merchant back.
+    static final Migration MIGRATION_20_21 = new Migration(20, 21) {
+        private static final String WALLET = "Meal Card wallet";
+
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            MessagePattern fixed = DefaultMessagePatterns.byKey("pluxee_debit");
+            database.execSQL("UPDATE message_patterns SET pattern = ? WHERE builtinKey = 'pluxee_debit' AND pattern = ?",
+                    new Object[] { fixed.getPattern(), DefaultMessagePatterns.PLUXEE_DEBIT_UNTIL_20 });
+
+            try (Cursor rows = database.query("SELECT id, smsBody, smsSender FROM transactions "
+                    + "WHERE receiverName = ? AND smsBody LIKE '%spent from Pluxee%'", new Object[] { WALLET })) {
+                while (rows.moveToNext()) {
+                    Transaction read = com.example.expensemate.util.SmsTransactionHandler.readWith(fixed,
+                            rows.getString(1), rows.getString(2));
+                    if (read == null || read.getReceiverName() == null || read.getReceiverName().isEmpty()) {
+                        continue;
+                    }
+                    database.execSQL("UPDATE transactions SET receiverName = ?, matchKey = ? WHERE id = ?",
+                            new Object[] { read.getReceiverName(), TransactionKeys.matchKey(read.getAmount(),
+                                    read.getTransactionType(), read.getReceiverName()), rows.getLong(0) });
+                }
+            }
+            // The category remembered for the wallet's name came from many different shops
+            database.execSQL("DELETE FROM counterparty_categories WHERE counterparty = ?",
+                    new Object[] { TransactionKeys.counterpartyKey(WALLET) });
+        }
+    };
+
     private static final long REVIEW_BACKFILL_MS = 30L * 24 * 60 * 60 * 1000;
 
     public abstract TransactionDao transactionDao();
@@ -416,7 +447,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                             AppDatabase.class, "expense_mate_database")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21)
                             .addCallback(new RoomDatabase.Callback() {
                                 @Override
                                 public void onCreate(@NonNull SupportSQLiteDatabase db) {
