@@ -15,6 +15,7 @@ import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
+import com.example.expensemate.util.BillReminders;
 import com.example.expensemate.util.Periods;
 
 import java.util.Calendar;
@@ -61,10 +62,10 @@ public final class BillReminderScheduler {
         checkNow(context);
     }
 
-    /** "3 days before, on the day and the day after". */
+    /** "3 days before, on the due day and daily while overdue". */
     public static String describe(int daysAhead) {
         String before = daysAhead == 0 ? "" : daysAhead == 1 ? "The day before, " : daysAhead + " days before, ";
-        return (before.isEmpty() ? "On the due day" : before + "on the due day") + " and the day after";
+        return (before.isEmpty() ? "On the due day" : before + "on the due day") + " and daily while overdue";
     }
 
     /** Keeps the daily check in step with the setting; safe to call on every start. */
@@ -119,17 +120,18 @@ public final class BillReminderScheduler {
     }
 
     /** True the first time a reminder is offered; later the same one is skipped. */
-    static boolean firstTime(Context context, String key, int currentPeriod) {
+    static boolean firstTime(Context context, String key, Calendar today) {
         SharedPreferences prefs = prefs(context);
         Set<String> sent = new HashSet<>(prefs.getStringSet(PREF_SENT, new HashSet<>()));
         if (sent.contains(key)) {
             return false;
         }
-        // Months well past cannot come round again, so their keys go
-        int oldest = Periods.plus(currentPeriod, -2);
+        // Months well past cannot come round again, and overdue ones are keyed by day, so earlier days go
+        int oldest = Periods.plus(Periods.of(today), -2);
+        String day = String.valueOf(BillReminders.dayOf(today));
         sent.removeIf(each -> {
             String[] parts = each.split(":");
-            return parts.length < 2 || Integer.parseInt(parts[1]) < oldest;
+            return parts.length < 2 || (parts.length > 3 ? !parts[3].equals(day) : Integer.parseInt(parts[1]) < oldest);
         });
         sent.add(key);
         prefs.edit().putStringSet(PREF_SENT, sent).apply();
@@ -139,7 +141,7 @@ public final class BillReminderScheduler {
     private static void createChannel(Context context) {
         NotificationChannel channel = new NotificationChannel(CHANNEL, "Bill reminders",
                 NotificationManager.IMPORTANCE_DEFAULT);
-        channel.setDescription("Bills coming due, due today, or a day late");
+        channel.setDescription("Bills coming due, due today, or overdue");
         context.getSystemService(NotificationManager.class).createNotificationChannel(channel);
     }
 

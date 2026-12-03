@@ -136,6 +136,17 @@ public class BillReminderWorkerTest {
     }
 
     @Test
+    public void anOverdueReminderGoesOutOnceADay() {
+        Calendar today = new GregorianCalendar(2026, Calendar.NOVEMBER, 21, 9, 0);
+        Calendar tomorrow = new GregorianCalendar(2026, Calendar.NOVEMBER, 22, 9, 0);
+        assertTrue(BillReminderScheduler.firstTime(app, "7:202609:OVERDUE:20261121", today));
+        assertTrue(!BillReminderScheduler.firstTime(app, "7:202609:OVERDUE:20261121", today));
+        assertTrue(BillReminderScheduler.firstTime(app, "7:202609:OVERDUE:20261122", tomorrow));
+        assertTrue("A reminder for this month is kept", BillReminderScheduler.firstTime(app, "8:202611:TODAY", tomorrow));
+        assertTrue(!BillReminderScheduler.firstTime(app, "8:202611:TODAY", tomorrow));
+    }
+
+    @Test
     public void theDailyCheckRunsNextAtNine() {
         Calendar morning = new GregorianCalendar(2026, Calendar.NOVEMBER, 21, 7, 30);
         assertEquals(90 * 60 * 1000L, BillReminderScheduler.millisUntilNextRun(morning));

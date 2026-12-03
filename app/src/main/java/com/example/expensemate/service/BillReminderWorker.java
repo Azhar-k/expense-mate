@@ -19,7 +19,6 @@ import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.BillReminders;
 import com.example.expensemate.util.Bills;
 import com.example.expensemate.util.Money;
-import com.example.expensemate.util.Periods;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -43,7 +42,7 @@ public class BillReminderWorker extends Worker {
         BillLedger ledger = BillLedger.of(dao.getAllPaymentsSync());
         for (BillReminders.Reminder reminder : BillReminders.on(dao.getAllRecurringPaymentsSync(), ledger, today,
                 BillReminderScheduler.daysAhead(context))) {
-            if (BillReminderScheduler.firstTime(context, reminder.key(), Periods.of(today))) {
+            if (BillReminderScheduler.firstTime(context, reminder.key(), today)) {
                 post(context, reminder);
             }
         }
@@ -73,6 +72,9 @@ public class BillReminderWorker extends Worker {
         String due = new SimpleDateFormat("d MMM", Locale.getDefault())
                 .format(Bills.dueDate(reminder.bill, reminder.period).getTime());
         String text = Money.format(reminder.bill.getAmount(), reminder.bill.getCurrency()) + " · due " + due;
+        if (reminder.monthsOverdue > 1) {
+            text += " · " + reminder.monthsOverdue + " months unpaid";
+        }
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context,
                 BillReminderScheduler.CHANNEL)
                 .setSmallIcon(R.drawable.ic_calendar)
