@@ -118,18 +118,26 @@ final class TransactionRules {
     }
 
     /**
-     * Picks where a captured payment most likely belongs: the account from the number the message
-     * shows, or else where that bank's earlier messages went, and the fund that earlier payments with
-     * this payee went to. Whatever stays unknown is left for the defaults.
+     * Picks where a captured payment most likely belongs. The account comes from the number the
+     * message shows: first an account saved with that number, then the account earlier messages
+     * showing it went to, then where that bank's latest messages went. The fund is the one the last
+     * payment with a similar payee went to. Whatever stays unknown is left for the defaults.
      */
     void suggestFundAndAccount(Transaction transaction, List<PastTransaction> history) {
         if (transaction.getAccountId() == null) {
+            Long defaultAccount = defaultAccountId();
             Long account = Suggestions.accountFromMessage(transaction.getSmsBody(), accounts.findAll());
-            transaction.setAccountId(account != null ? account
-                    : Suggestions.accountFromSender(transaction.getSmsSender(), history));
+            if (account == null) {
+                account = Suggestions.accountFromPastMessages(transaction.getSmsBody(), history, defaultAccount);
+            }
+            if (account == null) {
+                account = Suggestions.accountFromSender(transaction.getSmsSender(), history, defaultAccount);
+            }
+            transaction.setAccountId(account);
         }
         if (transaction.getFundId() == null) {
-            transaction.setFundId(Suggestions.fundFromPayee(transaction.getReceiverName(), history));
+            transaction.setFundId(Suggestions.fundFromPayee(transaction.getReceiverName(),
+                    transaction.getTransactionType(), history));
         }
     }
 

@@ -37,8 +37,8 @@ final class Suggestions {
     static final double SAME_PAYEE = 0.6;
     private static final int NEIGHBOURS = 5;
     private static final double CATEGORY_AGREEMENT = 0.6;
-    private static final int MIN_ACCOUNT_VOTES = 2;
-    private static final double ACCOUNT_AGREEMENT = 0.8;
+    // How many of the latest messages from a bank decide its account
+    private static final int SENDER_VOTES = 5;
     private static final double BILL_THRESHOLD = 3;
 
     // Account and card numbers as banks mask them: XX1234, *1234, "ending 1234"
@@ -57,14 +57,8 @@ final class Suggestions {
 
     /** The one account whose number ends in digits the message shows, or null if none or several match. */
     static Long accountFromMessage(String body, List<Account> accounts) {
-        if (body == null) {
-            return null;
-        }
-        Set<String> shown = new LinkedHashSet<>();
-        collectDigits(MASKED_NUMBER.matcher(body), shown);
-        collectDigits(ENDING_NUMBER.matcher(body), shown);
         Set<Long> matches = new LinkedHashSet<>();
-        for (String digits : shown) {
+        for (String digits : maskedNumbers(body)) {
             for (Account account : accounts) {
                 if (sameNumber(account.getAccountNumber(), digits)) {
                     matches.add(account.getId());
@@ -74,34 +68,83 @@ final class Suggestions {
         return matches.size() == 1 ? matches.iterator().next() : null;
     }
 
-    /** The account that reviewed messages from the same bank sender all went to. */
-    static Long accountFromSender(String sender, List<PastTransaction> history) {
+    /**
+     * The account that the latest reviewed message showing the same masked number went to, so no
+     * account needs its number typed in. Only a message showing one number teaches anything, as a
+     * transfer names the account it went to as well. Rows left on the default account taught nothing:
+     * that is where a row lands when nobody picked an account. Null if the numbers point to no
+     * account or to several.
+     */
+    static Long accountFromPastMessages(String body, List<PastTransaction> history, Long defaultAccountId) {
+        Set<String> shown = maskedNumbers(body);
+        if (shown.isEmpty()) {
+            return null;
+        }
+        Map<String, Long> learned = new HashMap<>();
+        // Newest first, so the first row seen for a number is the latest word on it
+        for (PastTransaction row : history) {
+            if (row.needsReview || row.accountId == null || row.accountId.equals(defaultAccountId)) {
+                continue;
+            }
+            Set<String> numbers = maskedNumbers(row.smsBody);
+            if (numbers.size() == 1) {
+                learned.putIfAbsent(numbers.iterator().next(), row.accountId);
+            }
+        }
+        Set<Long> matches = new LinkedHashSet<>();
+        for (String digits : shown) {
+            Long account = learned.get(digits);
+            if (account != null) {
+                matches.add(account);
+            }
+        }
+        return matches.size() == 1 ? matches.iterator().next() : null;
+    }
+
+    /**
+     * The account most of the latest reviewed messages from the same bank sender went to. Only the
+     * last few count, so accounts set up later are not outvoted by older rows, and rows left on the
+     * default account do not vote.
+     */
+    static Long accountFromSender(String sender, List<PastTransaction> history, Long defaultAccountId) {
         String key = senderKey(sender);
         if (key == null) {
             return null;
         }
-        List<Long> votes = new ArrayList<>();
+        Map<Long, Integer> counts = new HashMap<>();
+        int votes = 0;
         for (PastTransaction row : history) {
-            if (!row.needsReview && key.equals(senderKey(row.smsSender))) {
-                votes.add(row.accountId);
+            if (votes == SENDER_VOTES) {
+                break;
+            }
+            if (row.needsReview || row.accountId == null || row.accountId.equals(defaultAccountId)
+                    || !key.equals(senderKey(row.smsSender))) {
+                continue;
+            }
+            counts.merge(row.accountId, 1, Integer::sum);
+            votes++;
+        }
+        for (Map.Entry<Long, Integer> entry : counts.entrySet()) {
+            if (entry.getValue() * 2 > votes) {
+                return entry.getKey();
             }
         }
-        return agreed(votes);
+        return null;
     }
 
-    /** The fund that reviewed payments to or from the same payee all went to. */
-    static Long fundFromPayee(String receiverName, List<PastTransaction> history) {
+    /** The fund of the latest reviewed payment of the same type to or from a similar payee. */
+    static Long fundFromPayee(String receiverName, String transactionType, List<PastTransaction> history) {
         String payee = payeeName(receiverName);
-        if (payee == null) {
+        if (payee == null || transactionType == null) {
             return null;
         }
-        List<Long> votes = new ArrayList<>();
         for (PastTransaction row : history) {
-            if (!row.needsReview && payee.equals(payeeName(row.receiverName))) {
-                votes.add(row.fundId);
+            if (!row.needsReview && row.fundId != null && transactionType.equals(row.transactionType)
+                    && similarity(payee, payeeName(row.receiverName)) >= SAME_PAYEE) {
+                return row.fundId;
             }
         }
-        return agreed(votes);
+        return null;
     }
 
     /**
@@ -297,24 +340,14 @@ final class Suggestions {
         return gap <= 0.5 ? 0 : -1;
     }
 
-    private static Long agreed(List<Long> votes) {
-        Map<Long, Integer> counts = new HashMap<>();
-        int total = 0;
-        for (Long vote : votes) {
-            if (vote != null) {
-                counts.merge(vote, 1, Integer::sum);
-                total++;
-            }
+    /** The account and card numbers a message shows, as banks mask them. */
+    static Set<String> maskedNumbers(String body) {
+        Set<String> shown = new LinkedHashSet<>();
+        if (body != null) {
+            collectDigits(MASKED_NUMBER.matcher(body), shown);
+            collectDigits(ENDING_NUMBER.matcher(body), shown);
         }
-        if (total < MIN_ACCOUNT_VOTES) {
-            return null;
-        }
-        for (Map.Entry<Long, Integer> entry : counts.entrySet()) {
-            if (entry.getValue() >= ACCOUNT_AGREEMENT * total) {
-                return entry.getKey();
-            }
-        }
-        return null;
+        return shown;
     }
 
     static String senderKey(String sender) {

@@ -94,6 +94,24 @@ public class CaptureSuggestionsTest {
     }
 
     @Test
+    public void accountAndFundAreLearnedFromAnEarlierReviewedMessage() {
+        Account card = new Account("HDFC card", null, "HDFC", null, null);
+        card.setCurrency("INR");
+        database.accountDao().insert(card);
+        long cardId = database.accountDao().getAllAccountsSync().get(0).getId();
+        long fundId = database.fundDao().insert(new Fund("Trip", null));
+
+        Transaction first = captured("AMAZON", "Spent Rs 100 on card XX4321");
+        services.transactions().setAccount(first.getId(), cardId).join();
+        services.transactions().setFund(first.getId(), fundId).join();
+        services.transactions().chooseCategory(first.getId(), "Food").join();
+
+        Transaction next = captured("AMAZON PAY", "Spent Rs 200 on card XX4321");
+        assertEquals(Long.valueOf(cardId), next.getAccountId());
+        assertEquals(Long.valueOf(fundId), next.getFundId());
+    }
+
+    @Test
     public void billIsSuggestedButNotLinked() {
         Calendar due = Calendar.getInstance();
         due.setTimeInMillis(nextTime + HOUR);

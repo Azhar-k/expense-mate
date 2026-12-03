@@ -27,6 +27,8 @@ public class SuggestionsTest {
     private static final Set<String> CHOOSABLE = new HashSet<>(Arrays.asList("Food", "Fuel", "Shopping",
             "Groceries"));
 
+    private static final Long DEFAULT_ACCOUNT = 1L;
+
     private long nextId = 1;
 
     private PastTransaction reviewed(String payee, String type, String category) {
@@ -100,36 +102,105 @@ public class SuggestionsTest {
         assertNull(Suggestions.accountFromMessage("Acct XX1234 debited", Collections.singletonList(cash)));
     }
 
+    private PastTransaction message(String sender, String body, Long accountId) {
+        PastTransaction row = reviewed("X", "DEBIT", "Food");
+        row.smsSender = sender;
+        row.smsBody = body;
+        row.accountId = accountId;
+        return row;
+    }
+
     @Test
     public void accountFollowsTheBankSenderWhenPastMessagesAgree() {
         List<PastTransaction> history = new ArrayList<>();
         for (String sender : new String[] { "AX-ICICIT-S", "JD-ICICIT", "VM-ICICIT-T" }) {
-            PastTransaction row = reviewed("X", "DEBIT", "Food");
-            row.smsSender = sender;
-            row.accountId = 7L;
-            history.add(row);
+            history.add(message(sender, "", 7L));
         }
-        assertEquals(Long.valueOf(7), Suggestions.accountFromSender("BZ-ICICIT-S", history));
-        assertNull(Suggestions.accountFromSender("AX-KOTAKB-S", history));
+        assertEquals(Long.valueOf(7), Suggestions.accountFromSender("BZ-ICICIT-S", history, DEFAULT_ACCOUNT));
+        assertNull(Suggestions.accountFromSender("AX-KOTAKB-S", history, DEFAULT_ACCOUNT));
     }
 
     @Test
-    public void oneEarlierPaymentIsNotEnoughToPickAFund() {
+    public void olderRowsOnTheDefaultAccountDoNotOutvoteNewerOnes() {
+        List<PastTransaction> history = new ArrayList<>();
+        history.add(message("AX-ICICIT-S", "", 7L));
+        history.add(message("AX-ICICIT-S", "", 7L));
+        for (int i = 0; i < 20; i++) {
+            history.add(message("AX-ICICIT-S", "", DEFAULT_ACCOUNT));
+        }
+        assertEquals(Long.valueOf(7), Suggestions.accountFromSender("AX-ICICIT-S", history, DEFAULT_ACCOUNT));
+    }
+
+    @Test
+    public void onlyTheLatestMessagesFromABankDecideItsAccount() {
+        List<PastTransaction> history = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            history.add(message("AX-ICICIT-S", "", 8L));
+        }
+        for (int i = 0; i < 10; i++) {
+            history.add(message("AX-ICICIT-S", "", 7L));
+        }
+        assertEquals(Long.valueOf(8), Suggestions.accountFromSender("AX-ICICIT-S", history, DEFAULT_ACCOUNT));
+    }
+
+    @Test
+    public void accountIsLearnedFromTheNumberEarlierMessagesShowed() {
+        List<PastTransaction> history = Arrays.asList(
+                message("AX-ICICIT-S", "Acct XX678 debited for Rs 50", 7L),
+                message("AX-ICICIT-S", "INR 600 spent using ICICI Bank Card XX0012", 8L));
+        assertEquals(Long.valueOf(8), Suggestions.accountFromPastMessages(
+                "INR 99 spent using ICICI Bank Card XX0012 on AMAZON", history, DEFAULT_ACCOUNT));
+        assertEquals(Long.valueOf(7), Suggestions.accountFromPastMessages(
+                "ICICI Bank Acct XX678 debited for Rs 10", history, DEFAULT_ACCOUNT));
+        assertNull(Suggestions.accountFromPastMessages("Acct XX999 debited", history, DEFAULT_ACCOUNT));
+    }
+
+    @Test
+    public void theLatestAccountForANumberWins() {
+        List<PastTransaction> history = Arrays.asList(
+                message("AX-ICICIT-S", "Acct XX678 debited", 9L),
+                message("AX-ICICIT-S", "Acct XX678 debited", 7L));
+        assertEquals(Long.valueOf(9), Suggestions.accountFromPastMessages("Acct XX678 credited", history,
+                DEFAULT_ACCOUNT));
+    }
+
+    @Test
+    public void defaultAccountUnreviewedAndTransferMessagesTeachNothing() {
+        PastTransaction waiting = message("AX-SBI-S", "Acct XX111 debited", 7L);
+        waiting.needsReview = true;
+        List<PastTransaction> history = Arrays.asList(
+                waiting,
+                message("AX-SBI-S", "Acct XX222 debited", DEFAULT_ACCOUNT),
+                // A transfer names both ends, so it cannot say which account is which
+                message("AX-SBI-S", "Your Ac Xx2974 debited for transfer to Ac Xx6738", 7L));
+        assertNull(Suggestions.accountFromPastMessages("Acct XX111 debited", history, DEFAULT_ACCOUNT));
+        assertNull(Suggestions.accountFromPastMessages("Acct XX222 debited", history, DEFAULT_ACCOUNT));
+        assertNull(Suggestions.accountFromPastMessages("Ac Xx6738 credited", history, DEFAULT_ACCOUNT));
+    }
+
+    @Test
+    public void oneEarlierPaymentIsEnoughToPickAFund() {
         PastTransaction row = reviewed("SWIGGY", "DEBIT", "Food");
         row.fundId = 4L;
-        assertNull(Suggestions.fundFromPayee("SWIGGY", Collections.singletonList(row)));
+        assertEquals(Long.valueOf(4), Suggestions.fundFromPayee("SWIGGY INSTAMART", "DEBIT",
+                Collections.singletonList(row)));
     }
 
     @Test
-    public void fundFollowsThePayeeAndIgnoresTheAccount() {
-        List<PastTransaction> history = new ArrayList<>();
-        for (int i = 0; i < 3; i++) {
-            PastTransaction row = reviewed("SWIGGY", "DEBIT", "Food");
-            row.fundId = 4L;
-            row.accountId = (long) (10 + i); // Different accounts must not split the fund vote
-            history.add(row);
-        }
-        assertEquals(Long.valueOf(4), Suggestions.fundFromPayee("SWIGGY", history));
+    public void fundFollowsTheLatestSimilarPayeeOfTheSameType() {
+        PastTransaction latest = reviewed("SWIGGY", "DEBIT", "Food");
+        latest.fundId = 5L;
+        PastTransaction older = reviewed("SWIGGY", "DEBIT", "Food");
+        older.fundId = 4L;
+        PastTransaction refund = reviewed("SWIGGY", "CREDIT", "Food");
+        refund.fundId = 6L;
+        PastTransaction waiting = reviewed("SWIGGY", "DEBIT", "Food");
+        waiting.fundId = 7L;
+        waiting.needsReview = true;
+        List<PastTransaction> history = Arrays.asList(waiting, refund, latest, older);
+        assertEquals(Long.valueOf(5), Suggestions.fundFromPayee("SWIGGY", "DEBIT", history));
+        assertEquals(Long.valueOf(6), Suggestions.fundFromPayee("SWIGGY", "CREDIT", history));
+        assertNull(Suggestions.fundFromPayee("RAHUL VERMA", "DEBIT", history));
     }
 
     @Test

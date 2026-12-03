@@ -240,7 +240,7 @@ public interface TransactionDao {
         List<Transaction> getAllTransactionsSyncOrderByDateAsc();
 
         // Transfers are left out: they say nothing about where a payment goes or what it was for.
-        @Query("SELECT id, receiverName, smsSender, transactionType, category, needsReview, fundId, " +
+        @Query("SELECT id, receiverName, smsSender, smsBody, transactionType, category, needsReview, fundId, " +
                         "accountId, linkedRecurringPaymentId FROM transactions WHERE transferGroupId IS NULL " +
                         "ORDER BY date DESC LIMIT :limit")
         List<PastTransaction> getHistory(int limit);

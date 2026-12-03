@@ -5,6 +5,7 @@ public class PastTransaction {
     public long id;
     public String receiverName;
     public String smsSender;
+    public String smsBody;
     public String transactionType;
     public String category;
     public boolean needsReview;
