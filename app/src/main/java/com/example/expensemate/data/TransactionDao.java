@@ -198,7 +198,8 @@ public interface TransactionDao {
                         "AND (:description IS NULL OR description LIKE '%' || :description || '%') " +
                         "AND (:receiverName IS NULL OR receiverName LIKE '%' || :receiverName || '%') " +
                         "AND (:category IS NULL OR category = :category) " +
-                        "AND (:amount IS NULL OR amount = :amount) " +
+                        "AND (:minAmount IS NULL OR amount >= :minAmount) " +
+                        "AND (:maxAmount IS NULL OR amount <= :maxAmount) " +
                         "AND (:currency IS NULL OR currency = :currency) " +
                         "AND (:transactionType IS NULL OR transactionType = :transactionType) " +
                         "AND (:isExcludedFromSummary IS NULL OR isExcludedFromSummary = :isExcludedFromSummary) " +
@@ -210,8 +211,8 @@ public interface TransactionDao {
                         "AND transferGroupId IS NULL)) " +
                         "ORDER BY date DESC")
         LiveData<List<Transaction>> getFilteredTransactions(Date fromDate, Date toDate, Long fundId, Long accountId,
-                        String search, String description, String receiverName, String category, Double amount,
-                        String currency, String transactionType, Boolean isExcludedFromSummary,
+                        String search, String description, String receiverName, String category, Double minAmount,
+                        Double maxAmount, String currency, String transactionType, Boolean isExcludedFromSummary,
                         Long linkedRecurringPaymentId, Boolean transfers, Boolean needsReview);
 
         @Query("SELECT * FROM transactions WHERE date BETWEEN :fromDate AND :toDate ORDER BY date DESC")

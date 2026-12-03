@@ -15,7 +15,8 @@ public class TransactionFilter {
     public String description;
     public String receiver;
     public String category;
-    public Double amount;
+    public Double minAmount;
+    public Double maxAmount;
     public String currency;
     public String transactionType;
     public Boolean excluded;
@@ -59,7 +60,8 @@ public class TransactionFilter {
         copy.description = description;
         copy.receiver = receiver;
         copy.category = category;
-        copy.amount = amount;
+        copy.minAmount = minAmount;
+        copy.maxAmount = maxAmount;
         copy.currency = currency;
         copy.transactionType = transactionType;
         copy.excluded = excluded;
@@ -80,7 +82,8 @@ public class TransactionFilter {
         query.description = description;
         query.receiver = receiver;
         query.category = category;
-        query.amount = amount;
+        query.minAmount = minAmount;
+        query.maxAmount = maxAmount;
         query.currency = currency;
         query.transactionType = transactionType;
         query.excluded = excluded;
@@ -92,8 +95,8 @@ public class TransactionFilter {
 
     /** True when any of the filters behind the "More" chip is on. */
     public boolean hasMoreFilters() {
-        return description != null || receiver != null || amount != null || currency != null || transactionType != null
-                || excluded != null || billId != null || transfers != null || needsReview != null;
+        return description != null || receiver != null || minAmount != null || maxAmount != null || currency != null
+                || transactionType != null || excluded != null || billId != null || transfers != null || needsReview != null;
     }
 
     /** True when the list differs from the default view of the last 30 days. */

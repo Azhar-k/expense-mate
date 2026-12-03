@@ -135,7 +135,7 @@ public class TransactionDaoTotalsTest {
         dao.insertTransaction(row(1000, "DEBIT", EVERYDAY, MID_OCT, "Food", "INR"));
         dao.insertTransaction(row(40, "DEBIT", EVERYDAY, MID_OCT, "Food", "AED"));
 
-        List<Transaction> aed = read(dao.getFilteredTransactions(OCT, NOV, null, null, null, null, null, null, null, "AED",
+        List<Transaction> aed = read(dao.getFilteredTransactions(OCT, NOV, null, null, null, null, null, null, null, null, "AED",
                 null, null, null, null, null));
         assertEquals(1, aed.size());
         assertEquals(40, aed.get(0).getAmount(), 0.001);
@@ -311,12 +311,30 @@ public class TransactionDaoTotalsTest {
         dao.insertTransaction(transfer[0]);
         dao.insertTransaction(transfer[1]);
 
-        assertEquals(2, read(dao.getFilteredTransactions(OCT, NOV, null, null, null, null, null, null, null, null, null, null, null,
+        assertEquals(2, read(dao.getFilteredTransactions(OCT, NOV, null, null, null, null, null, null, null, null, null, null, null, null,
                 true, null)).size());
-        assertEquals(1, read(dao.getFilteredTransactions(OCT, NOV, null, null, null, null, null, null, null, null, "DEBIT", null,
+        assertEquals(1, read(dao.getFilteredTransactions(OCT, NOV, null, null, null, null, null, null, null, null, null, "DEBIT", null,
                 null, false, null)).size());
-        assertEquals(3, read(dao.getFilteredTransactions(OCT, NOV, null, null, null, null, null, null, null, null, null, null, null,
+        assertEquals(3, read(dao.getFilteredTransactions(OCT, NOV, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null)).size());
+    }
+
+    @Test
+    public void amountRangeIsInclusiveAndEitherBoundIsOptional() throws Exception {
+        dao.insertTransaction(row(50, "DEBIT", EVERYDAY, MID_OCT, "Food"));
+        dao.insertTransaction(row(100, "DEBIT", EVERYDAY, MID_OCT, "Food"));
+        dao.insertTransaction(row(500, "CREDIT", EVERYDAY, MID_OCT, "Salary"));
+
+        assertEquals(2, amountBetween(100.0, 500.0));
+        assertEquals(2, amountBetween(100.0, null));
+        assertEquals(2, amountBetween(null, 100.0));
+        assertEquals(1, amountBetween(100.0, 100.0));
+        assertEquals(0, amountBetween(101.0, 499.0));
+    }
+
+    private int amountBetween(Double min, Double max) throws Exception {
+        return read(dao.getFilteredTransactions(OCT, NOV, null, null, null, null, null, null, min, max, null,
+                null, null, null, null, null)).size();
     }
 
     @Test
@@ -328,7 +346,7 @@ public class TransactionDaoTotalsTest {
         dao.insertTransaction(row(55, "DEBIT", EVERYDAY, MID_OCT, "Food"));
 
         for (String search : new String[] { "corner", "weekly", "1240" }) {
-            assertEquals(search, 1, read(dao.getFilteredTransactions(OCT, NOV, null, null, search, null, null, null, null,
+            assertEquals(search, 1, read(dao.getFilteredTransactions(OCT, NOV, null, null, search, null, null, null, null, null,
                     null, null, null, null, null, null)).size());
         }
     }
@@ -347,7 +365,7 @@ public class TransactionDaoTotalsTest {
         assertEquals(700, only(read(dao.getSummaryTotals(OCT, NOV, null, 1L))).expense, 0.001);
         assertEquals(0, only(read(dao.getSummaryTotals(OCT, NOV, 1L, 1L))).expense, 0.001);
         assertEquals(700, read(dao.getCategorySums("DEBIT", "INR", OCT, NOV, null, 1L)).get(0).getTotal(), 0.001);
-        assertEquals(1, read(dao.getFilteredTransactions(OCT, NOV, 1L, null, null, null, null, null, null, null, null,
+        assertEquals(1, read(dao.getFilteredTransactions(OCT, NOV, 1L, null, null, null, null, null, null, null, null, null,
                 null, null, null, null)).size());
 
         for (Balance balance : read(dao.getAccountBalances())) {

@@ -58,8 +58,11 @@ public class FilterSheet extends ExpandedSheet {
         }
         binding.etReceiver.setText(current.receiver);
         binding.etDescription.setText(current.description);
-        if (current.amount != null) {
-            binding.etAmount.setText(Money.plain(current.amount));
+        if (current.minAmount != null) {
+            binding.etMinAmount.setText(Money.plain(current.minAmount));
+        }
+        if (current.maxAmount != null) {
+            binding.etMaxAmount.setText(Money.plain(current.maxAmount));
         }
         binding.switchExcluded.setChecked(Boolean.TRUE.equals(current.excluded));
         binding.etBill.setText(ANY_BILL, false);
@@ -99,16 +102,31 @@ public class FilterSheet extends ExpandedSheet {
     }
 
     private void apply(TransactionFilter current) {
-        String amountText = binding.etAmount.getText().toString().trim();
-        Double amount = Money.parse(amountText);
-        if (!amountText.isEmpty() && amount == null) {
-            binding.tilAmount.setError("Enter an amount above zero");
+        binding.tilMinAmount.setError(null);
+        binding.tilMaxAmount.setError(null);
+        String minText = binding.etMinAmount.getText().toString().trim();
+        String maxText = binding.etMaxAmount.getText().toString().trim();
+        Double min = Money.parse(minText);
+        Double max = Money.parse(maxText);
+        if (!minText.isEmpty() && min == null) {
+            binding.tilMinAmount.setError("Above zero");
+            return;
+        }
+        if (!maxText.isEmpty() && max == null) {
+            binding.tilMaxAmount.setError("Above zero");
+            return;
+        }
+        if (min != null && max != null && min > max) {
+            binding.tilMaxAmount.setError("Below min");
             return;
         }
         TransactionFilter updated = current.copy();
         clearMore(updated);
-        updated.amount = amount;
-        updated.currency = Currencies.normalize(binding.etCurrency.getText().toString());
+        updated.minAmount = min;
+        updated.maxAmount = max;
+        // Android takes any three letters as a currency code, so "Any" would otherwise become ANY
+        String currency = binding.etCurrency.getText().toString();
+        updated.currency = ANY_CURRENCY.equals(currency) ? null : Currencies.normalize(currency);
         updated.receiver = blankToNull(binding.etReceiver.getText().toString());
         updated.description = blankToNull(binding.etDescription.getText().toString());
         updated.excluded = binding.switchExcluded.isChecked() ? Boolean.TRUE : null;
@@ -139,7 +157,8 @@ public class FilterSheet extends ExpandedSheet {
     }
 
     private static void clearMore(TransactionFilter filter) {
-        filter.amount = null;
+        filter.minAmount = null;
+        filter.maxAmount = null;
         filter.currency = null;
         filter.receiver = null;
         filter.description = null;

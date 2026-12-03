@@ -1,7 +1,7 @@
 # Walleto vs Expense Mate: feature parity and production gaps
 
 Captured 2026-11-08 from a read of the Walleto repos, so they don't need scanning again when designing the
-missing pieces. Status column updated 2026-11-12.
+missing pieces. Status column updated 2026-12-03.
 
 Sources read:
 
@@ -25,8 +25,8 @@ Sources read:
 | 6 | Per-user data (a database per tenant) | Single user, single device | Missing |
 | 7 | Sync across devices and web | Phone only; Drive backup and restore | Missing |
 | 8 | Message processing over HTTP, single and bulk, with duplicate counts | Captured on device only | Missing |
-| 9 | Amount range filter (min and max) | Exact amount only | Missing |
-| 10 | Mark all bills done or not done at once | One bill at a time | Missing (check the UI) |
+| 9 | Amount range filter (min and max) | Was exact amount only | **Done**: Min and Max amount in Activity → More filters, both inclusive |
+| 10 | Mark all bills done or not done at once | Was one bill at a time | **Done**: "Mark all done / not done" on the Recurring tab |
 | 11 | OpenAPI docs and a health endpoint | Not applicable without a backend | n/a |
 
 Expense Mate already goes beyond Walleto in: real and virtual accounts, money lent, reordering, suggestions from
@@ -219,17 +219,22 @@ Branch `message-patterns`, database version 16.
 8. App lock with biometrics or a PIN.
 9. User data rights: delete all data in the app, export (CSV or PDF), Play's Data Safety form, and account deletion
    if a backend is added.
-10. Bill reminders: no notifications for due dates (Walleto has none either).
+10. ~~Bill reminders~~: done. Bills are tracked month by month, with a reminder on the due date and a daily
+    one while overdue until paid or skipped (Walleto has none).
 11. Dates: check fixed patterns such as `"d MMM"` and `"MM/yy"`, month boundaries across time zones, and
     `dueDay` 31 in short months.
 12. Locale number input: `Money.parse` strips `,`, so `12,50` in a comma-decimal locale reads as 1250.
+13. Currency codes: `Currencies.isValid` relies on `java.util.Currency.getInstance`, which on Android accepts any
+    three letters (the desktop JVM, and so the unit tests, reject unknown codes). The filter sheet's "Any" was
+    being saved as the currency `ANY`; that is fixed, but other places that take a typed code can still store a
+    made-up one.
 
 ### If Expense Mate moves to the Walleto backend
 
-13. Fix the deploy issues in §4.
-14. Make onboarding seeds depend on the user's region (§2.5).
-15. Sending raw bank messages to a server raises the privacy bar: data residency, encryption at rest, and a
+14. Fix the deploy issues in §4.
+15. Make onboarding seeds depend on the user's region (§2.5).
+16. Sending raw bank messages to a server raises the privacy bar: data residency, encryption at rest, and a
     consent screen.
-16. The models differ: Walleto has one account per transaction, no real and virtual split, no transfer groups,
+17. The models differ: Walleto has one account per transaction, no real and virtual split, no transfer groups,
     loans, sort order or needs-review state, and categories linked by id rather than by name. A sync design must
     choose which side's model wins.

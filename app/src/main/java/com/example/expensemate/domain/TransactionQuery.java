@@ -10,7 +10,9 @@ public class TransactionQuery {
     public String description;
     public String receiver;
     public String category;
-    public Double amount;
+    /** Both bounds are inclusive. */
+    public Double minAmount;
+    public Double maxAmount;
     public String currency;
     public String transactionType;
     public Boolean excluded;

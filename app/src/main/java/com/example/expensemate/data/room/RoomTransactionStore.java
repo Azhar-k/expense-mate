@@ -70,8 +70,8 @@ final class RoomTransactionStore implements TransactionStore {
     @Override
     public LiveData<List<Transaction>> observe(TransactionQuery q) {
         return dao.getFilteredTransactions(new Date(q.fromMillis), new Date(q.toMillis), q.fundId, q.accountId,
-                q.search, q.description, q.receiver, q.category, q.amount, q.currency, q.transactionType, q.excluded,
-                q.billId, q.transfers, q.needsReview);
+                q.search, q.description, q.receiver, q.category, q.minAmount, q.maxAmount, q.currency, q.transactionType,
+                q.excluded, q.billId, q.transfers, q.needsReview);
     }
 
     @Override
