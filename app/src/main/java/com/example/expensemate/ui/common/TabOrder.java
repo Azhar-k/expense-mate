@@ -23,7 +23,7 @@ public final class TabOrder {
     public static final TabOrder BOTTOM = new TabOrder("tab_order",
             new int[] { R.id.navigation_home, R.id.navigation_money, R.id.navigation_activity, R.id.navigation_bills },
             new String[] { "home", "money", "activity", "bills" },
-            new String[] { "Home", "Money", "Activity", "Bills" });
+            new String[] { "Home", "Wallet", "Activity", "Bills" });
 
     private final String pref;
     private final int[] ids;

@@ -21,8 +21,8 @@
 
     <fragment
         android:id="@+id/navigation_money"
-        android:name="com.example.expensemate.ui.accounts.MoneyFragment"
-        android:label="Money" />
+        android:name="com.example.expensemate.ui.accounts.WalletFragment"
+        android:label="Wallet" />
 
     <!-- One screen for a fund or an account: their ids can be equal, so kind says which -->
     <fragment

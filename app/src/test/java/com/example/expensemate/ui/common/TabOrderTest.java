@@ -11,7 +11,7 @@ import android.widget.PopupMenu;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.example.expensemate.R;
-import com.example.expensemate.ui.accounts.MoneyFragment;
+import com.example.expensemate.ui.accounts.WalletFragment;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -37,7 +37,7 @@ public class TabOrderTest {
     public void keepsTheDefaultOrderUntilChosen() {
         assertEquals(Arrays.asList(R.id.navigation_home, R.id.navigation_money, R.id.navigation_activity,
                 R.id.navigation_bills), TabOrder.BOTTOM.saved(context));
-        assertEquals("Budgets · Funds · Accounts", MoneyFragment.SECTIONS.summary(context));
+        assertEquals("Budgets · Funds · Accounts", WalletFragment.SECTIONS.summary(context));
     }
 
     @Test
@@ -54,15 +54,15 @@ public class TabOrderTest {
         for (int i = 0; i < chosen.size(); i++) {
             assertEquals((int) chosen.get(i), menu.getItem(i).getItemId());
         }
-        assertEquals("Bills · Home · Activity · Money", TabOrder.BOTTOM.summary(context));
+        assertEquals("Bills · Home · Activity · Wallet", TabOrder.BOTTOM.summary(context));
     }
 
     @Test
     public void theBarAndMoneyKeepSeparateOrders() {
-        List<Integer> sections = MoneyFragment.SECTIONS.saved(context);
-        MoneyFragment.SECTIONS.save(context, Arrays.asList(sections.get(2), sections.get(0), sections.get(1)));
-        assertEquals("Accounts · Budgets · Funds", MoneyFragment.SECTIONS.summary(context));
-        assertEquals("Home · Money · Activity · Bills", TabOrder.BOTTOM.summary(context));
+        List<Integer> sections = WalletFragment.SECTIONS.saved(context);
+        WalletFragment.SECTIONS.save(context, Arrays.asList(sections.get(2), sections.get(0), sections.get(1)));
+        assertEquals("Accounts · Budgets · Funds", WalletFragment.SECTIONS.summary(context));
+        assertEquals("Home · Wallet · Activity · Bills", TabOrder.BOTTOM.summary(context));
     }
 
     @Test

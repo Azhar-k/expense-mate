@@ -20,7 +20,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
-/** Everything about changing a fund, shared by the Money tab and the details screen. */
+/** Everything about changing a fund, shared by the Wallet tab and the details screen. */
 public final class FundForm {
     private FundForm() {
     }

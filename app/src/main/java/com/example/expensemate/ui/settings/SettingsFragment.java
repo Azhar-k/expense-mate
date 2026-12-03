@@ -32,7 +32,7 @@ import com.example.expensemate.databinding.FragmentSettingsBinding;
 import com.example.expensemate.databinding.ItemSettingsRowBinding;
 import com.example.expensemate.service.BackupScheduler;
 import com.example.expensemate.service.BillReminderScheduler;
-import com.example.expensemate.ui.accounts.MoneyFragment;
+import com.example.expensemate.ui.accounts.WalletFragment;
 import com.example.expensemate.service.BackupWorker;
 import com.example.expensemate.service.DriveAuth;
 import com.example.expensemate.service.GoogleDriveService;
@@ -132,7 +132,7 @@ public class SettingsFragment extends Fragment {
         setUpOrderRow(binding.rowTabOrder, "Bottom bar", TabOrder.BOTTOM,
                 "Drag to move. The top one sits at the left of the bar. The app still opens on Home.",
                 main::applyTabOrder);
-        setUpOrderRow(binding.rowMoneyOrder, "Money sections", MoneyFragment.SECTIONS,
+        setUpOrderRow(binding.rowMoneyOrder, "Wallet sections", WalletFragment.SECTIONS,
                 "Drag to move. The top one sits at the left, and Money opens on it.", null);
 
         renderReminders();

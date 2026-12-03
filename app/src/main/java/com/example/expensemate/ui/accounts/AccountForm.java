@@ -22,7 +22,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** Everything about changing an account, shared by the Money tab and the details screen. */
+/** Everything about changing an account, shared by the Wallet tab and the details screen. */
 public final class AccountForm {
     private AccountForm() {
     }

@@ -388,7 +388,7 @@ public class ScreensTest {
         String savingsTarget = Money.format(50000, "INR") + " to go of " + Money.format(300000, "INR");
         activity.openTab(R.id.navigation_money);
         settle();
-        assertEquals("Money", title());
+        assertEquals("Wallet", title());
         assertShows("Eating");
         assertShows("Eating out, Groceries");
         assertEquals("Add budget", addButtonSays());

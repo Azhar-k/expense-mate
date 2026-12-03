@@ -28,7 +28,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** Monthly limits on everyday spending, and how each month is going against them. Shown in the Money tab. */
+/** Monthly limits on everyday spending, and how each month is going against them. Shown in the Wallet tab. */
 public class BudgetsFragment extends Fragment {
     private FragmentBudgetsBinding binding;
     private BudgetViewModel viewModel;
@@ -48,7 +48,7 @@ public class BudgetsFragment extends Fragment {
         ViewModelProvider provider = new ViewModelProvider(requireActivity());
         viewModel = provider.get(BudgetViewModel.class);
 
-        // Lives inside the Money tab, which owns the add button and the reorder action
+        // Lives inside the Wallet tab, which owns the add button and the reorder action
         binding.btnPrevMonth.setOnClickListener(v -> viewModel.shiftMonth(-1));
         binding.btnNextMonth.setOnClickListener(v -> viewModel.shiftMonth(1));
 

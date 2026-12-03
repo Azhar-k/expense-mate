@@ -16,7 +16,7 @@ import com.example.expensemate.R;
 import com.example.expensemate.data.Account;
 import com.example.expensemate.data.Balance;
 import com.example.expensemate.data.Fund;
-import com.example.expensemate.databinding.FragmentMoneyBinding;
+import com.example.expensemate.databinding.FragmentWalletBinding;
 import com.example.expensemate.databinding.ItemAccountBinding;
 import com.example.expensemate.ui.budgets.BudgetForm;
 import com.example.expensemate.ui.budgets.BudgetsFragment;
@@ -37,10 +37,10 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The Money tab: funds (what money is for), budgets (how everyday money is spent) and accounts
+ * The Wallet tab: funds (what money is for), budgets (how everyday money is spent) and accounts
  * (where money is). Funds and accounts are two views of the same money, so their totals match.
  */
-public class MoneyFragment extends Fragment {
+public class WalletFragment extends Fragment {
     static final int BUDGETS = 0;
     static final int FUNDS = 1;
     static final int ACCOUNTS = 2;
@@ -52,7 +52,7 @@ public class MoneyFragment extends Fragment {
             new String[] { "budgets", "funds", "accounts" },
             new String[] { "Budgets", "Funds", "Accounts" });
 
-    private FragmentMoneyBinding binding;
+    private FragmentWalletBinding binding;
     private AccountViewModel accountViewModel;
     private FundViewModel fundViewModel;
     private List<Fund> funds = new ArrayList<>();
@@ -67,7 +67,7 @@ public class MoneyFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState) {
-        binding = FragmentMoneyBinding.inflate(inflater, container, false);
+        binding = FragmentWalletBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
