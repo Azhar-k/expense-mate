@@ -291,6 +291,13 @@ public class TransactionViewModel extends AndroidViewModel {
         Writes.log(TAG, "inserting transaction", transactions.add(transaction));
     }
 
+    /** {@code afterSaved} gets the new row's id off the main thread, once it is saved. */
+    public void insertTransaction(Transaction transaction, Consumer<Long> afterSaved) {
+        lastAddedAt = android.os.SystemClock.elapsedRealtime();
+        Writes.log(TAG, "inserting transaction", transactions.add(transaction)
+                .thenRun(() -> afterSaved.accept(transaction.getId())));
+    }
+
     /** True for a few seconds after the person adds something, so a list can go to where it landed. */
     public boolean justAdded() {
         return lastAddedAt != 0 && android.os.SystemClock.elapsedRealtime() - lastAddedAt < 5000;

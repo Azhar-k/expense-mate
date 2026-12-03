@@ -259,6 +259,10 @@
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
+        <include
+            android:id="@+id/receipts"
+            layout="@layout/view_receipts" />
+
         <Button
             android:id="@+id/btnSave"
             style="@style/Widget.ExpenseMate.Save"

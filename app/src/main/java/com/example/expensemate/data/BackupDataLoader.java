@@ -10,6 +10,7 @@ import com.example.expensemate.service.GoogleDriveService;
 import com.example.expensemate.service.BackupScheduler;
 import com.example.expensemate.util.Currencies;
 import com.example.expensemate.util.Periods;
+import com.example.expensemate.util.Receipts;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -60,13 +61,14 @@ public class BackupDataLoader {
             { "LOANS", "loans.txt" },
             { "TRANSACTIONS", "transactions.txt" },
             { "BILL PAYMENTS", "bill_payments.txt" },
+            { "RECEIPTS", "receipts.txt" },
             { "COUNTERPARTY CATEGORIES", "counterparty_categories.txt" },
             { "MESSAGE PATTERNS", "message_patterns.txt" },
             { "BUDGETS", "budgets.txt" },
     };
     private static final String[] TABLES = {
             "transactions", "categories", "recurring_payments", "funds", "accounts", "counterparty_categories",
-            "loans", "message_patterns", "budgets", "budget_categories", "bill_payments" };
+            "loans", "message_patterns", "budgets", "budget_categories", "bill_payments", "receipts" };
 
     // How older backups marked the rows of the accounts file that were accounts; the rest were funds
     private static final String OLD_ACCOUNT_TYPE = "REAL";
@@ -195,6 +197,18 @@ public class BackupDataLoader {
                     put(data, "Currency", p.getCurrency());
                     put(data, "Transaction ID", p.getTransactionId());
                     put(data, "Skipped", p.isSkipped());
+                    data.append("---\n");
+                }
+                break;
+            case "RECEIPTS":
+                // The files themselves go into the zip under RECEIPT_DIR, by File name
+                for (Receipt r : database.receiptDao().getAllSync()) {
+                    put(data, "Transaction ID", r.getTransactionId());
+                    put(data, "File", r.getFileName());
+                    put(data, "Name", r.getDisplayName());
+                    put(data, "Type", r.getMimeType());
+                    put(data, "Size", r.getSize());
+                    put(data, "Added At", r.getAddedAt());
                     data.append("---\n");
                 }
                 break;
@@ -349,6 +363,9 @@ public class BackupDataLoader {
                     break;
                 case "BILL PAYMENTS":
                     processBillPayment(record);
+                    break;
+                case "RECEIPTS":
+                    processReceipt(record);
                     break;
                 case "FUNDS":
                     processFund(record);
@@ -526,6 +543,25 @@ public class BackupDataLoader {
         payment.setCurrency(currencyOf(record));
         payment.setStartPeriod(record.integer("Start Period", 0));
         database.recurringPaymentDao().insert(payment);
+    }
+
+    private void processReceipt(Record record) {
+        Long transactionId = record.number("Transaction ID");
+        String file = record.text("File");
+        String type = record.text("Type");
+        if (transactionId == null || !Receipts.isOwnName(file) || type == null) {
+            return;
+        }
+        Receipt receipt = new Receipt();
+        receipt.setTransactionId(transactionId);
+        receipt.setFileName(file);
+        receipt.setDisplayName(record.text("Name"));
+        receipt.setMimeType(type);
+        Long size = record.number("Size");
+        receipt.setSize(size != null ? size : 0);
+        Long addedAt = record.number("Added At");
+        receipt.setAddedAt(addedAt != null ? addedAt : 0);
+        database.receiptDao().insert(receipt);
     }
 
     private void processBillPayment(Record record) throws ParseException {
@@ -782,8 +818,20 @@ public class BackupDataLoader {
     /****************************************************************************************************/
     // Google Drive
 
-    /** Writes every table's file into one zip; the text is repetitive, so it shrinks several times over. */
+    /** Where receipt files sit inside the backup zip. */
+    static final String RECEIPT_DIR = "receipts/";
+    /** The key {@link #readZip} gives the folder of unpacked receipt files; it is not a section. */
+    static final String RECEIPT_FILES = "RECEIPT FILES";
+
     static void writeZip(AppDatabase database, File zip) throws IOException {
+        writeZip(database, zip, null);
+    }
+
+    /**
+     * Writes every table's file into one zip; the text is repetitive, so it shrinks several times over.
+     * Receipt files from {@code receiptsDir} go in as they are: photos and PDFs are already compressed.
+     */
+    static void writeZip(AppDatabase database, File zip, File receiptsDir) throws IOException {
         try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(zip))) {
             out.setLevel(Deflater.BEST_COMPRESSION);
             for (String[] entry : FILES) {
@@ -791,26 +839,60 @@ public class BackupDataLoader {
                 out.write(entityText(entry[0], database).getBytes(StandardCharsets.UTF_8));
                 out.closeEntry();
             }
+            if (receiptsDir == null) {
+                return;
+            }
+            out.setLevel(Deflater.NO_COMPRESSION);
+            byte[] buffer = new byte[64 * 1024];
+            for (String name : database.receiptDao().getAllFileNamesSync()) {
+                File file = new File(receiptsDir, name);
+                if (!Receipts.isOwnName(name) || !file.isFile()) {
+                    continue;
+                }
+                out.putNextEntry(new ZipEntry(RECEIPT_DIR + name));
+                try (FileInputStream in = new FileInputStream(file)) {
+                    for (int read; (read = in.read(buffer)) != -1; ) {
+                        out.write(buffer, 0, read);
+                    }
+                }
+                out.closeEntry();
+            }
         }
     }
 
-    /** Unpacks a backup zip into {@code dir}, keyed by section. Names it does not know are left out. */
+    /**
+     * Unpacks a backup zip into {@code dir}, keyed by section, and receipt files into a folder under
+     * {@link #RECEIPT_FILES}. Names it does not know are left out.
+     */
     static Map<String, File> readZip(File zip, File dir) throws IOException {
         Map<String, String> sections = new HashMap<>();
         for (String[] entry : FILES) {
             sections.put(entry[1], entry[0]);
         }
         Map<String, File> files = new HashMap<>();
+        File receipts = new File(dir, "restore_receipts");
+        deleteTree(receipts);
         try (ZipInputStream in = new ZipInputStream(new FileInputStream(zip))) {
-            byte[] buffer = new byte[8192];
+            byte[] buffer = new byte[64 * 1024];
             for (ZipEntry entry; (entry = in.getNextEntry()) != null; ) {
-                String section = sections.get(entry.getName());
-                if (section == null || entry.isDirectory()) {
+                if (entry.isDirectory()) {
                     continue;
                 }
-                // The name is one of ours, so the file cannot land outside the cache
-                File file = new File(dir, "restore_" + entry.getName());
-                files.put(section, file);
+                String name = entry.getName();
+                String section = sections.get(name);
+                File file;
+                if (section != null) {
+                    // The name is one of ours, so the file cannot land outside the cache
+                    file = new File(dir, "restore_" + name);
+                    files.put(section, file);
+                } else if (name.startsWith(RECEIPT_DIR) && Receipts.isOwnName(name.substring(RECEIPT_DIR.length()))) {
+                    // Only names this app gives, so no "../" can reach outside the folder
+                    receipts.mkdirs();
+                    file = new File(receipts, name.substring(RECEIPT_DIR.length()));
+                    files.put(RECEIPT_FILES, receipts);
+                } else {
+                    continue;
+                }
                 try (FileOutputStream out = new FileOutputStream(file)) {
                     for (int read; (read = in.read(buffer)) != -1; ) {
                         out.write(buffer, 0, read);
@@ -819,6 +901,17 @@ public class BackupDataLoader {
             }
         }
         return files;
+    }
+
+    /** Deletes a file, or a folder and the files in it. */
+    static void deleteTree(File file) {
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteTree(child);
+            }
+        }
+        file.delete();
     }
 
     /** One backup, restore or clean-up at a time: they share the cache files and the Drive folder. */
@@ -834,7 +927,7 @@ public class BackupDataLoader {
             GoogleDriveService driveService = GoogleDriveService.connect(context);
             File zip = new File(context.getCacheDir(), GoogleDriveService.BACKUP_ZIP);
             try {
-                writeZip(database, zip);
+                writeZip(database, zip, Receipts.dir(context));
                 String folderId = driveService.createBackupFolder();
                 try {
                     driveService.uploadFile(folderId, zip, "application/zip");
@@ -899,10 +992,12 @@ public class BackupDataLoader {
                 } catch (UncheckedIOException e) {
                     throw e.getCause();
                 }
+                // The rows are in, so the folder now has to match them; an older backup has no receipts
+                Receipts.replaceAll(context, files.get(RECEIPT_FILES));
                 return "Restore completed successfully";
             } finally {
                 for (File file : files.values()) {
-                    file.delete();
+                    deleteTree(file);
                 }
                 zip.delete();
             }

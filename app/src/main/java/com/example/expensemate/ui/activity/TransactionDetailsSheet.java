@@ -1,5 +1,6 @@
 package com.example.expensemate.ui.activity;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +13,8 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.expensemate.R;
 import com.example.expensemate.data.Account;
+import com.example.expensemate.data.AppDatabase;
+import com.example.expensemate.data.Receipt;
 import com.example.expensemate.data.Category;
 import com.example.expensemate.data.Fund;
 import com.example.expensemate.data.LoanSummary;
@@ -20,12 +23,14 @@ import com.example.expensemate.data.Transaction;
 import com.example.expensemate.data.Transfers;
 import com.example.expensemate.databinding.SheetTransactionDetailsBinding;
 import com.example.expensemate.ui.common.ExpandedSheet;
+import com.example.expensemate.ui.common.ReceiptStrip;
 import com.example.expensemate.ui.common.TransactionText;
 import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.ui.loans.LoanActions;
 import com.example.expensemate.ui.loans.LoanDetailsSheet;
 import com.example.expensemate.ui.loans.LoanForm;
 import com.example.expensemate.util.Money;
+import com.example.expensemate.util.Receipts;
 import com.example.expensemate.viewmodel.AccountViewModel;
 import com.example.expensemate.viewmodel.CategoryViewModel;
 import com.example.expensemate.viewmodel.FundViewModel;
@@ -62,6 +67,9 @@ public class TransactionDetailsSheet extends ExpandedSheet {
     private List<LoanSummary> loans = new ArrayList<>();
     private LoanViewModel loanViewModel;
     private final SimpleDateFormat whenFormat = new SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault());
+    // Saved as soon as it is picked: the sheet has no Save button
+    private final ReceiptStrip receipts = new ReceiptStrip(this, this::attachReceipt);
+    private Context appContext;
 
     public static void show(FragmentActivity activity, long transactionId) {
         Bundle args = new Bundle();
@@ -98,6 +106,14 @@ public class TransactionDetailsSheet extends ExpandedSheet {
         });
         binding.switchCount.setOnClickListener(v -> viewModel.setExcludedFromSummary(transaction.getId(),
                 !binding.switchCount.isChecked()));
+
+        Context app = requireContext().getApplicationContext();
+        appContext = app;
+        receipts.bind(binding.receipts, receipt -> Receipts.background(
+                () -> Receipts.remove(app, AppDatabase.getDatabase(app), receipt)));
+        receipts.setVisible(false); // Until the row is known not to be a transfer
+        AppDatabase.getDatabase(app).receiptDao().observeFor(requireArguments().getLong(ARG_ID))
+                .observe(getViewLifecycleOwner(), receipts::show);
 
         provider.get(AccountViewModel.class).getAllAccounts().observe(getViewLifecycleOwner(), accounts -> {
             Map<Long, String> names = new HashMap<>();
@@ -153,6 +169,8 @@ public class TransactionDetailsSheet extends ExpandedSheet {
         }
         binding.tvWhen.setText(whenFormat.format(transaction.getDate()));
         binding.details.removeAllViews();
+        // A transfer is two rows, so a receipt would belong to only one side of it
+        receipts.setVisible(!transaction.isTransfer());
         if (transaction.isTransfer()) {
             renderTransfer();
         } else {
@@ -358,9 +376,17 @@ public class TransactionDetailsSheet extends ExpandedSheet {
         group.addView(chip);
     }
 
+    // Can arrive after the sheet has closed, so it needs nothing from the view
+    private void attachReceipt(Receipt receipt) {
+        Context app = appContext;
+        long id = requireArguments().getLong(ARG_ID);
+        Receipts.background(() -> Receipts.attach(AppDatabase.getDatabase(app), id, List.of(receipt)));
+    }
+
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        receipts.unbind();
         binding = null;
     }
 }

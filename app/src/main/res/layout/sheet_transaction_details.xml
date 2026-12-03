@@ -179,6 +179,10 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <include
+            android:id="@+id/receipts"
+            layout="@layout/view_receipts" />
+
         <LinearLayout
             android:id="@+id/rowCount"
             android:layout_width="match_parent"

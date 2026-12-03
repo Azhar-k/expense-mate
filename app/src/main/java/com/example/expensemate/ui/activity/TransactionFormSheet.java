@@ -1,5 +1,6 @@
 package com.example.expensemate.ui.activity;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -15,8 +16,10 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.expensemate.R;
 import com.example.expensemate.data.Account;
+import com.example.expensemate.data.AppDatabase;
 import com.example.expensemate.data.Category;
 import com.example.expensemate.data.Fund;
+import com.example.expensemate.data.Receipt;
 import com.example.expensemate.data.RecurringPayment;
 import com.example.expensemate.data.Transaction;
 import com.example.expensemate.data.TransactionKeys;
@@ -24,11 +27,13 @@ import com.example.expensemate.data.Transfers;
 import com.example.expensemate.databinding.SheetTransactionFormBinding;
 import com.example.expensemate.ui.common.ExpandedSheet;
 import com.example.expensemate.ui.common.Pickers;
+import com.example.expensemate.ui.common.ReceiptStrip;
 import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.Bills;
 import com.example.expensemate.util.Currencies;
 import com.example.expensemate.util.Money;
+import com.example.expensemate.util.Receipts;
 import com.example.expensemate.viewmodel.AccountViewModel;
 import com.example.expensemate.viewmodel.CategoryViewModel;
 import com.example.expensemate.viewmodel.FundViewModel;
@@ -40,6 +45,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -87,6 +93,12 @@ public class TransactionFormSheet extends ExpandedSheet {
     private String mainCurrency = Currencies.fromLocale();
     private boolean manyCurrencies; // A move asks for its account only when accounts differ in currency
     private boolean editingChangesFund; // An older transfer that changed both fund and account
+    private final ReceiptStrip receiptStrip = new ReceiptStrip(this, this::addPendingReceipt);
+    private Context appContext;
+    private List<Receipt> savedReceipts = new ArrayList<>();
+    private final List<Receipt> addedReceipts = new ArrayList<>();
+    private final Set<Long> removedReceiptIds = new HashSet<>();
+    private boolean receiptsCommitted;
 
     /** Adds an expense or an income. */
     public static void showAdd(FragmentActivity activity) {
@@ -198,6 +210,13 @@ public class TransactionFormSheet extends ExpandedSheet {
             binding.groupMore.setVisibility(View.VISIBLE);
             binding.chipMore.setVisibility(View.GONE);
         });
+        appContext = requireContext().getApplicationContext();
+        receiptStrip.bind(binding.receipts, this::removeReceipt);
+        receiptStrip.setVisible(!isPairMode());
+        showReceipts();
+        if (isEditing()) {
+            loadReceipts(getArguments().getLong(ARG_EDIT_ID));
+        }
         binding.etAmount.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -478,6 +497,8 @@ public class TransactionFormSheet extends ExpandedSheet {
         binding.pickFromAccount.getRoot().setVisibility(transfer ? View.VISIBLE : View.GONE);
         binding.pickToAccount.getRoot().setVisibility(transfer ? View.VISIBLE : View.GONE);
         binding.tilReceiver.setVisibility(pair ? View.GONE : View.VISIBLE);
+        // A transfer is two rows, so a receipt would belong to only one side of it
+        receiptStrip.setVisible(!pair);
         binding.tilReceiver.setHint(isIncomeMode() ? "Received from" : "Paid to");
         selectedCategoryStillValid();
         buildCategoryChips();
@@ -699,8 +720,15 @@ public class TransactionFormSheet extends ExpandedSheet {
         RecurringPayment bill = selectedBill();
         row.setLinkedRecurringPaymentId(bill != null ? bill.getId() : null);
 
+        // Receipts picked or removed here only count once the transaction is saved
+        Context app = appContext;
+        List<Receipt> toAttach = new ArrayList<>(addedReceipts);
+        List<Receipt> toRemove = removedReceipts();
+        receiptsCommitted = true;
         if (editing != null) {
             viewModel.updateTransaction(row);
+            long id = editing.getId();
+            Receipts.background(() -> commitReceipts(app, id, toAttach, toRemove));
         } else {
             Bundle args = getArguments();
             if (args != null && args.getString(ARG_MESSAGE) != null) {
@@ -711,9 +739,77 @@ public class TransactionFormSheet extends ExpandedSheet {
                 row.setMessageTime(date.getTimeInMillis());
                 row.setSource(TransactionKeys.SOURCE_PASTE);
             }
-            viewModel.insertTransaction(row);
+            if (toAttach.isEmpty()) {
+                viewModel.insertTransaction(row);
+            } else {
+                viewModel.insertTransaction(row, id -> commitReceipts(app, id, toAttach, toRemove));
+            }
         }
         dismiss();
+    }
+
+    private static void commitReceipts(Context app, long transactionId, List<Receipt> toAttach,
+            List<Receipt> toRemove) {
+        AppDatabase database = AppDatabase.getDatabase(app);
+        if (!toAttach.isEmpty()) {
+            Receipts.attach(database, transactionId, toAttach);
+        }
+        for (Receipt receipt : toRemove) {
+            Receipts.remove(app, database, receipt);
+        }
+    }
+
+    /****************************************************************************************************/
+    // Receipts
+
+    private void loadReceipts(long transactionId) {
+        Ui.observeOnce(AppDatabase.getDatabase(appContext).receiptDao().observeFor(transactionId),
+                getViewLifecycleOwner(), list -> {
+                    savedReceipts = list;
+                    showReceipts();
+                });
+    }
+
+    // Can arrive after the sheet has closed; then the file is not wanted
+    private void addPendingReceipt(Receipt receipt) {
+        if (binding == null || receiptsCommitted) {
+            Context app = appContext;
+            Receipts.background(() -> Receipts.discard(app, receipt));
+            return;
+        }
+        addedReceipts.add(receipt);
+        showReceipts();
+    }
+
+    private void removeReceipt(Receipt receipt) {
+        if (addedReceipts.remove(receipt)) {
+            Context app = appContext;
+            Receipts.background(() -> Receipts.discard(app, receipt));
+        } else {
+            removedReceiptIds.add(receipt.getId());
+        }
+        showReceipts();
+    }
+
+    private List<Receipt> removedReceipts() {
+        List<Receipt> removed = new ArrayList<>();
+        for (Receipt receipt : savedReceipts) {
+            if (removedReceiptIds.contains(receipt.getId())) {
+                removed.add(receipt);
+            }
+        }
+        return removed;
+    }
+
+    private void showReceipts() {
+        List<Receipt> shown = new ArrayList<>();
+        for (Receipt receipt : savedReceipts) {
+            if (!removedReceiptIds.contains(receipt.getId())) {
+                shown.add(receipt);
+            }
+        }
+        shown.addAll(addedReceipts);
+        receiptStrip.show(shown);
     }
 
     private RecurringPayment selectedBill() {
@@ -729,6 +825,18 @@ public class TransactionFormSheet extends ExpandedSheet {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        receiptStrip.unbind();
+        // Closed without saving: photos picked here go with it
+        if (!receiptsCommitted && !addedReceipts.isEmpty()) {
+            Context app = appContext;
+            List<Receipt> unused = new ArrayList<>(addedReceipts);
+            Receipts.background(() -> {
+                for (Receipt receipt : unused) {
+                    Receipts.discard(app, receipt);
+                }
+            });
+            addedReceipts.clear();
+        }
         binding = null;
     }
 }

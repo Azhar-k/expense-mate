@@ -30,6 +30,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 
+import com.example.expensemate.data.AppDatabase;
 import com.example.expensemate.data.LoanSummary;
 import com.example.expensemate.service.RcsNotificationListenerService;
 import com.example.expensemate.service.MmsChangeJob;
@@ -38,6 +39,7 @@ import com.example.expensemate.ui.common.AppTheme;
 import com.example.expensemate.ui.common.TabOrder;
 import com.example.expensemate.ui.patterns.PatternsFragment;
 import com.example.expensemate.util.CurrencyTotals;
+import com.example.expensemate.util.Receipts;
 import com.example.expensemate.viewmodel.LoanViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -98,6 +100,8 @@ public class MainActivity extends AppCompatActivity {
         applySystemBarInsets();
         BillReminderScheduler.sync(getApplicationContext());
         if (savedInstanceState == null) {
+            Context app = getApplicationContext();
+            Receipts.background(() -> Receipts.cleanUp(app, AppDatabase.getDatabase(app)));
             openBillsFromReminder(getIntent());
         }
         if (savedInstanceState == null && openSharedMessage(getIntent())) {

@@ -55,7 +55,7 @@ public class Migration18To19Test {
 
         AppDatabase database = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase.class,
                         file.getPath())
-                .addMigrations(AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19)
+                .addMigrations(AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20)
                 .allowMainThreadQueries()
                 .build();
         try {

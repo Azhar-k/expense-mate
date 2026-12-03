@@ -19,7 +19,7 @@ Sources read:
 |---|---|---|---|
 | 1 | Multiple currencies per account | Was ₹ only | **Done** on branch `multi-currency` (see §5) |
 | 2 | Message patterns stored per user, editable (`/api/regex`) | Was 25 Indian patterns hardcoded in `util/SmsTransactionHandler.java` | **Done** on branch `message-patterns` (see §5a) |
-| 3 | Receipt attachments on a transaction | None | Missing |
+| 3 | Receipt attachments on a transaction | Was none | **Done**, database version 20 (see §5b) |
 | 4 | Audit log of every create, update and delete, searchable | None | Missing |
 | 5 | Accounts, sign-in, roles (usermanagement) | Google sign-in for Drive backup only | Missing |
 | 6 | Per-user data (a database per tenant) | Single user, single device | Missing |
@@ -194,6 +194,23 @@ Branch `message-patterns`, database version 16.
   pattern", to add a pattern.
 - Backups carry the patterns. Older backups restore with the shipped set.
 - Not done: a sender filter per pattern, reading the date or currency from the message, and per-region sets.
+
+## 5b. Receipts in Expense Mate (gap #3, done)
+
+Database version 20. Designed differently from Walleto, which keeps the bytes as `BYTEA` in Postgres:
+
+- Table `receipts`: transaction id, file name, original name, type (`image/jpeg` or `application/pdf`), size,
+  added at. The bytes are files under the app's `files/receipts/`, named by a random UUID.
+- Sources: camera, the system photo picker, and a PDF from the document picker. Photos are shrunk to 1600px on
+  the longer side and saved as JPEG 80; PDFs are copied as they are, up to 10 MB.
+- Added from the details sheet (saved at once) or the add/edit form (saved with the transaction, dropped on
+  Cancel). Not offered on transfers and moves, which are two rows.
+- Deleting a transaction leaves its receipts until the next start, so Undo brings them back; then
+  `Receipts.cleanUp` removes them, and any file no row names that is over an hour old.
+- Backups carry the rows in `receipts.txt` and the files in the zip under `receipts/`. Restore only unpacks names
+  the app gives, and the folder is made to match the restored rows. Older backups restore with no receipts.
+- Not done: a paperclip on list rows, sharing a receipt out, more than one page in PDF thumbnails, and a
+  per-backup size limit as receipts pile up.
 
 ---
 
