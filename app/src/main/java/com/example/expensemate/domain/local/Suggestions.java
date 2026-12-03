@@ -39,6 +39,8 @@ final class Suggestions {
     private static final double CATEGORY_AGREEMENT = 0.6;
     // How many of the latest messages from a bank decide its account
     private static final int SENDER_VOTES = 5;
+    // How many of the latest choices for a payee say whether their category has settled
+    private static final int SETTLED_CHOICES = 3;
     private static final double BILL_THRESHOLD = 3;
 
     // Account and card numbers as banks mask them: XX1234, *1234, "ending 1234"
@@ -148,9 +150,34 @@ final class Suggestions {
     }
 
     /**
+     * Whether the latest reviewed rows for this counterparty settle on the remembered category:
+     * at least two of the last three have it, or the only one does. With no rows to go by, the
+     * remembered choice stands.
+     */
+    static boolean choicesAgree(String counterpartyKey, String transactionType, String category,
+            List<PastTransaction> history) {
+        int seen = 0;
+        int same = 0;
+        for (PastTransaction row : history) {
+            if (seen == SETTLED_CHOICES) {
+                break;
+            }
+            if (row.needsReview || !transactionType.equals(row.transactionType)
+                    || !counterpartyKey.equals(TransactionKeys.counterpartyKey(row.receiverName))) {
+                continue;
+            }
+            seen++;
+            if (category.equals(row.category)) {
+                same++;
+            }
+        }
+        return seen == 0 || same >= 2 || (same == 1 && seen == 1);
+    }
+
+    /**
      * The category most reviewed rows with a similar payee were given, weighted by how similar
-     * they are. Only rows whose category is still among the choosable ones vote, so a deleted
-     * category or the default one, which nobody chose, is never suggested.
+     * they are. Only rows whose category is among the choosable ones vote, so a deleted category
+     * is never suggested.
      */
     static String category(String receiverName, String transactionType, Set<String> choosable,
             List<PastTransaction> history) {

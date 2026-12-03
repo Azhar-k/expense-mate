@@ -42,7 +42,7 @@ final class LocalCaptureService implements CaptureService {
             rules.fillDefaults(parsed);
             rules.applyCurrency(parsed);
             rules.applyDefaultCategory(parsed);
-            rules.applyRememberedCategory(parsed);
+            rules.applyRememberedCategory(parsed, history);
             rules.suggestCategory(parsed, history);
             store.insert(parsed);
             return true;

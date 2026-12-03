@@ -100,8 +100,12 @@ final class TransactionRules {
         }
     }
 
-    /** The last category chosen for a sender or receiver goes on their next captured payment. */
-    void applyRememberedCategory(Transaction transaction) {
+    /**
+     * The last category chosen for a sender or receiver goes on their next captured payment. It
+     * skips review only when the choices for them have settled; after a change of mind the row
+     * keeps the category as a suggestion and waits for a look.
+     */
+    void applyRememberedCategory(Transaction transaction, List<PastTransaction> history) {
         String counterparty = TransactionKeys.counterpartyKey(transaction.getReceiverName());
         if (counterparty == null || transaction.getTransactionType() == null) {
             return;
@@ -109,7 +113,9 @@ final class TransactionRules {
         String category = counterparties.find(counterparty, transaction.getTransactionType());
         if (category != null) {
             transaction.setCategory(category);
-            transaction.setNeedsReview(false);
+            if (Suggestions.choicesAgree(counterparty, transaction.getTransactionType(), category, history)) {
+                transaction.setNeedsReview(false);
+            }
         }
     }
 
@@ -141,14 +147,18 @@ final class TransactionRules {
         }
     }
 
-    /** A category guessed from similar payees. The row stays marked for review until someone confirms it. */
+    /**
+     * A category guessed from similar payees, for a row that has no remembered one. Rows left on the
+     * default category vote too, so payees that are usually not spending, such as card bills and
+     * transfers to yourself, get no guess. The row stays marked for review until someone confirms it.
+     */
     void suggestCategory(Transaction transaction, List<PastTransaction> history) {
-        if (!transaction.isNeedsReview()) {
+        String type = categoryTypeOf(transaction.getTransactionType());
+        String defaultCategory = categories.findDefaultName(type);
+        if (!transaction.isNeedsReview() || !Objects.equals(transaction.getCategory(), defaultCategory)) {
             return;
         }
-        String type = categoryTypeOf(transaction.getTransactionType());
         Set<String> choosable = new HashSet<>(categories.findNames(type));
-        choosable.remove(categories.findDefaultName(type));
         String category = Suggestions.category(transaction.getReceiverName(), transaction.getTransactionType(),
                 choosable, history);
         if (category != null) {

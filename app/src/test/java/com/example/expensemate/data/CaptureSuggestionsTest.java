@@ -77,6 +77,17 @@ public class CaptureSuggestionsTest {
     }
 
     @Test
+    public void payeesMostlyLeftOnTheDefaultGetNoGuess() {
+        chosen("CRED CLUB", "Default");
+        chosen("CRED CLUB", "Default");
+        chosen("CRED", "Food");
+
+        Transaction row = captured("CRED CLUB PAY", "Rs 100 paid");
+        assertEquals("Default", row.getCategory());
+        assertTrue(row.isNeedsReview());
+    }
+
+    @Test
     public void unfamiliarPayeeKeepsTheDefault() {
         chosen("SWIGGY", "Food");
 

@@ -1,6 +1,7 @@
 package com.example.expensemate.domain.local;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -201,6 +202,34 @@ public class SuggestionsTest {
         assertEquals(Long.valueOf(5), Suggestions.fundFromPayee("SWIGGY", "DEBIT", history));
         assertEquals(Long.valueOf(6), Suggestions.fundFromPayee("SWIGGY", "CREDIT", history));
         assertNull(Suggestions.fundFromPayee("RAHUL VERMA", "DEBIT", history));
+    }
+
+    @Test
+    public void choicesAgreeWhenTwoOfTheLastThreeMatchOrTheOnlyOneDoes() {
+        List<PastTransaction> settled = Arrays.asList(
+                reviewed("SWIGGY", "DEBIT", "Food"),
+                reviewed("Swiggy", "DEBIT", "Fuel"),
+                reviewed("SWIGGY", "DEBIT", "Food"));
+        assertTrue(Suggestions.choicesAgree("swiggy", "DEBIT", "Food", settled));
+        assertTrue(Suggestions.choicesAgree("swiggy", "DEBIT", "Food",
+                Collections.singletonList(reviewed("SWIGGY", "DEBIT", "Food"))));
+        // Nothing to go by, so the remembered choice stands
+        assertTrue(Suggestions.choicesAgree("swiggy", "DEBIT", "Food", Collections.emptyList()));
+    }
+
+    @Test
+    public void aChangeOfMindIsNotSettled() {
+        PastTransaction waiting = reviewed("SWIGGY", "DEBIT", "Food");
+        waiting.needsReview = true;
+        List<PastTransaction> history = Arrays.asList(
+                waiting,
+                reviewed("SWIGGY", "CREDIT", "Food"),
+                reviewed("SWIGGY", "DEBIT", "Food"),
+                reviewed("SWIGGY", "DEBIT", "Fuel"),
+                reviewed("SWIGGY", "DEBIT", "Fuel"),
+                // Older than the last three, so it does not count
+                reviewed("SWIGGY", "DEBIT", "Food"));
+        assertFalse(Suggestions.choicesAgree("swiggy", "DEBIT", "Food", history));
     }
 
     @Test

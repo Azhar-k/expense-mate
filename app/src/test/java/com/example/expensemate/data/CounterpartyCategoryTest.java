@@ -128,6 +128,37 @@ public class CounterpartyCategoryTest {
     }
 
     @Test
+    public void afterAChangeOfMindTheNewCategoryStillWaitsForReview() {
+        add(chosen("SWIGGY", "DEBIT", "Food"));
+        add(chosen("SWIGGY", "DEBIT", "Food"));
+        add(chosen("SWIGGY", "DEBIT", "Fuel"));
+
+        Transaction next = capture("SWIGGY", "DEBIT");
+
+        assertEquals("Fuel", next.getCategory());
+        assertTrue(next.isNeedsReview());
+    }
+
+    @Test
+    public void aCategoryChosenTwiceInARowSkipsReviewAgain() {
+        add(chosen("SWIGGY", "DEBIT", "Food"));
+        add(chosen("SWIGGY", "DEBIT", "Fuel"));
+        add(chosen("SWIGGY", "DEBIT", "Fuel"));
+
+        assertFalse(capture("SWIGGY", "DEBIT").isNeedsReview());
+    }
+
+    @Test
+    public void aRememberedCategoryIsNotReplacedByAGuessFromSimilarPayees() {
+        add(chosen("SWIGGY INSTAMART", "DEBIT", "Fuel"));
+        add(chosen("SWIGGY INSTAMART", "DEBIT", "Fuel"));
+        add(chosen("SWIGGY", "DEBIT", "Fuel"));
+        add(chosen("SWIGGY", "DEBIT", "Food"));
+
+        assertEquals("Food", capture("SWIGGY", "DEBIT").getCategory());
+    }
+
+    @Test
     public void spacingCaseAndPunctuationAreTheSameCounterparty() {
         add(chosen("Swiggy Ltd.", "DEBIT", "Food"));
 
