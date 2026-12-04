@@ -20,7 +20,7 @@
             style="@style/Text.ExpenseMate.CardTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="More filters"
+            android:text="@string/filters_more_filters"
             android:textSize="18sp" />
 
         <com.google.android.material.chip.ChipGroup
@@ -36,42 +36,42 @@
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="All" />
+                android:text="@string/filters_all" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/typeExpense"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Expenses" />
+                android:text="@string/filters_expenses" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/typeIncome"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Income" />
+                android:text="@string/filters_income" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/typeMove"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Moves" />
+                android:text="@string/filters_moves" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/typeTransfer"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Transfers" />
+                android:text="@string/filters_transfers" />
         </com.google.android.material.chip.ChipGroup>
 
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:hint="Paid to or received from">
+            android:hint="@string/filters_paid_to_or_received_from">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etReceiver"
@@ -84,7 +84,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:hint="Note or message contains">
+            android:hint="@string/filters_note_or_message_contains">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etDescription"
@@ -106,7 +106,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
                 android:layout_weight="1"
-                android:hint="Min amount">
+                android:hint="@string/filters_min_amount">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etMinAmount"
@@ -120,7 +120,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:hint="Max amount">
+                android:hint="@string/filters_max_amount">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etMaxAmount"
@@ -141,7 +141,7 @@
 
             <AutoCompleteTextView
                 android:id="@+id/etCurrency"
-                android:hint="Currency"
+                android:hint="@string/filters_currency"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="none" />
@@ -152,7 +152,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:hint="Linked bill">
+            android:hint="@string/filters_linked_bill">
 
             <AutoCompleteTextView
                 android:id="@+id/etBill"
@@ -173,7 +173,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Only items not counted in summary" />
+                android:text="@string/filters_only_items_not_counted_in" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/switchExcluded"
@@ -194,7 +194,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:text="Clear" />
+                android:text="@string/filters_clear" />
 
             <Button
                 android:id="@+id/btnApply"
@@ -202,7 +202,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Apply" />
+                android:text="@string/filters_apply" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

@@ -8,7 +8,7 @@
         android:id="@+id/tilName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Name">
+        android:hint="@string/bill_form_name">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etName"
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="10dp"
             android:layout_weight="1"
-            android:hint="Amount">
+            android:hint="@string/bill_form_amount">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etAmount"
@@ -43,7 +43,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="Due day (1-31)">
+            android:hint="@string/bill_form_due_day_1_31">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etDueDay"
@@ -63,7 +63,7 @@
 
         <AutoCompleteTextView
             android:id="@+id/etCurrency"
-            android:hint="Currency"
+            android:hint="@string/bill_form_currency"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:imeOptions="actionNext"
@@ -76,7 +76,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:hint="Ends on">
+        android:hint="@string/bill_form_ends_on">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etEnds"
@@ -92,7 +92,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="Putting money into a fund each month? Choose where it comes from and the fund, and this becomes a top-up." />
+        android:text="@string/bill_form_putting_money_into_a_fund" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -107,7 +107,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="10dp"
             android:layout_weight="1"
-            android:hint="From">
+            android:hint="@string/bill_form_from">
 
             <AutoCompleteTextView
                 android:id="@+id/etFrom"
@@ -122,7 +122,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="To">
+            android:hint="@string/bill_form_to">
 
             <AutoCompleteTextView
                 android:id="@+id/etTo"

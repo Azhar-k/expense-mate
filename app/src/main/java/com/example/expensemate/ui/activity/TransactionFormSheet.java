@@ -32,6 +32,7 @@ import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.Bills;
 import com.example.expensemate.util.Currencies;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 import com.example.expensemate.util.Receipts;
 import com.example.expensemate.viewmodel.AccountViewModel;
@@ -71,7 +72,7 @@ public class TransactionFormSheet extends ExpandedSheet {
     private RecurringPaymentsViewModel billsViewModel;
 
     private final Calendar date = Calendar.getInstance();
-    private final SimpleDateFormat dateFormat = new SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault());
+    private final SimpleDateFormat dateFormat = Dates.withTime(Dates.DAY_MONTH_YEAR);
     // What the money is for, and where it is; transfers have both on each side
     private AccountChips fund;
     private AccountChips account;

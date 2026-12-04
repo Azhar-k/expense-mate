@@ -29,6 +29,7 @@ import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.ui.loans.LoanActions;
 import com.example.expensemate.ui.loans.LoanDetailsSheet;
 import com.example.expensemate.ui.loans.LoanForm;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 import com.example.expensemate.util.Receipts;
 import com.example.expensemate.viewmodel.AccountViewModel;
@@ -66,7 +67,7 @@ public class TransactionDetailsSheet extends ExpandedSheet {
     private List<Account> accounts = new ArrayList<>();
     private List<LoanSummary> loans = new ArrayList<>();
     private LoanViewModel loanViewModel;
-    private final SimpleDateFormat whenFormat = new SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault());
+    private final SimpleDateFormat whenFormat = Dates.withTime(Dates.DAY_MONTH_YEAR);
     // Saved as soon as it is picked: the sheet has no Save button
     private final ReceiptStrip receipts = new ReceiptStrip(this, this::attachReceipt);
     private Context appContext;

@@ -33,6 +33,7 @@ import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.Bills;
 import com.example.expensemate.util.Periods;
 import com.example.expensemate.util.Currencies;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 import com.example.expensemate.viewmodel.AccountViewModel;
 import com.example.expensemate.viewmodel.FundViewModel;
@@ -59,7 +60,7 @@ public class HomeFragment extends Fragment {
     private List<Fund> funds = new ArrayList<>();
     private List<Account> accounts = new ArrayList<>();
     private List<SummaryTotals> currencyTotals = new ArrayList<>();
-    private final SimpleDateFormat monthFormat = new SimpleDateFormat("MMMM yyyy", Locale.getDefault());
+    private final SimpleDateFormat monthFormat = Dates.format(Dates.MONTH_YEAR);
     private Menu menu;
 
     @Nullable
@@ -240,7 +241,7 @@ public class HomeFragment extends Fragment {
         double left = totals.left();
         boolean singleAccount = viewModel.getHomeFundId() != null || viewModel.getHomeAccountId() != null;
         String month = showingCurrentMonth() ? "this month"
-                : "in " + new SimpleDateFormat("MMMM", Locale.getDefault()).format(viewModel.getHomeMonth().getTime());
+                : "in " + Dates.format(Dates.MONTH).format(viewModel.getHomeMonth().getTime());
         binding.tvLeftLabel.setText((left >= 0 ? "Left " : singleAccount ? "Down " : "Overspent ") + month);
         binding.tvLeft.setText(Money.format(Math.abs(left), currency));
         binding.tvLeft.setTextColor(requireContext().getColor(left < 0 ? R.color.alert : R.color.on_surface));

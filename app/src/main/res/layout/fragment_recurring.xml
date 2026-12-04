@@ -18,12 +18,12 @@
             <com.google.android.material.tabs.TabItem
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Bills" />
+                android:text="@string/recurring_bills" />
 
             <com.google.android.material.tabs.TabItem
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Fund top-ups" />
+                android:text="@string/recurring_fund_top_ups" />
         </com.google.android.material.tabs.TabLayout>
 
         <androidx.core.widget.NestedScrollView
@@ -52,7 +52,7 @@
                         android:layout_width="40dp"
                         android:layout_height="40dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="Previous month"
+                        android:contentDescription="@string/recurring_previous_month"
                         android:src="@drawable/ic_chevron_left"
                         app:tint="@color/on_surface" />
 
@@ -69,7 +69,7 @@
                         android:layout_width="40dp"
                         android:layout_height="40dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="Next month"
+                        android:contentDescription="@string/recurring_next_month"
                         android:src="@drawable/ic_chevron_right"
                         app:tint="@color/on_surface" />
                 </LinearLayout>
@@ -82,7 +82,7 @@
                     android:layout_gravity="center_horizontal"
                     android:background="?attr/selectableItemBackground"
                     android:padding="4dp"
-                    android:text="Back to this month"
+                    android:text="@string/recurring_back_to_this_month"
                     android:textColor="@color/primary"
                     android:visibility="gone" />
 
@@ -151,7 +151,7 @@
                                     style="@style/Text.ExpenseMate.Sub"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Still to pay" />
+                                    android:text="@string/recurring_still_to_pay" />
 
                                 <TextView
                                     android:id="@+id/tvRemaining"
@@ -229,7 +229,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:paddingBottom="6dp"
-                    android:text="Ended"
+                    android:text="@string/recurring_ended"
                     android:visibility="gone" />
 
                 <LinearLayout
@@ -247,6 +247,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:contentDescription="Add bill"
+        android:contentDescription="@string/recurring_add_bill"
         app:srcCompat="@drawable/ic_add" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

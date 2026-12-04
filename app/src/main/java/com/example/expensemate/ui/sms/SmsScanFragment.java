@@ -23,6 +23,7 @@ import com.example.expensemate.databinding.ItemScanMessageBinding;
 import com.example.expensemate.ui.activity.TransactionFormSheet;
 import com.example.expensemate.ui.common.Pickers;
 import com.example.expensemate.ui.common.Ui;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.ScanTriage;
 import com.example.expensemate.util.SmsTransactionHandler;
 import com.example.expensemate.viewmodel.TransactionFilter;
@@ -60,7 +61,7 @@ public class SmsScanFragment extends Fragment {
         binding.rangeCustom.setOnClickListener(v -> Pickers.pickRange(getChildFragmentManager(), (from, to) -> {
             customFrom = from;
             customTo = to;
-            SimpleDateFormat format = new SimpleDateFormat("d MMM", Locale.getDefault());
+            SimpleDateFormat format = Dates.format(Dates.DAY_MONTH);
             binding.rangeCustom.setText(format.format(new Date(from)) + " – " + format.format(new Date(to)));
         }));
         binding.btnScan.setOnClickListener(v -> scan());
@@ -148,7 +149,7 @@ public class SmsScanFragment extends Fragment {
 
     private void renderNotUnderstood(List<SmsScanner.Message> messages) {
         binding.headerUnknown.setVisibility(messages.isEmpty() ? View.GONE : View.VISIBLE);
-        SimpleDateFormat format = new SimpleDateFormat("d MMM", Locale.getDefault());
+        SimpleDateFormat format = Dates.format(Dates.DAY_MONTH);
         for (int i = 0; i < messages.size(); i++) {
             SmsScanner.Message message = messages.get(i);
             boolean first = i == 0;

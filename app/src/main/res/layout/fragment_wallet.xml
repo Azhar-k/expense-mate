@@ -61,14 +61,14 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="Net balance" />
+                                    android:text="@string/wallet_net_balance" />
 
                                 <ImageButton
                                     android:id="@+id/btnInfo"
                                     android:layout_width="32dp"
                                     android:layout_height="32dp"
                                     android:background="?attr/selectableItemBackgroundBorderless"
-                                    android:contentDescription="How this is calculated"
+                                    android:contentDescription="@string/wallet_how_this_is_calculated"
                                     android:padding="6dp"
                                     android:src="@drawable/ic_info"
                                     app:tint="@color/on_surface_variant" />
@@ -122,6 +122,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:contentDescription="Add budget"
+        android:contentDescription="@string/wallet_add_budget"
         app:srcCompat="@drawable/ic_add" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -29,7 +29,7 @@
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Previous month"
+                    android:contentDescription="@string/budgets_previous_month"
                     android:src="@drawable/ic_chevron_left"
                     app:tint="@color/on_surface" />
 
@@ -46,7 +46,7 @@
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Next month"
+                    android:contentDescription="@string/budgets_next_month"
                     android:src="@drawable/ic_chevron_right"
                     app:tint="@color/on_surface" />
             </LinearLayout>
@@ -67,7 +67,7 @@
                         style="@style/Text.ExpenseMate.Sub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Left to spend" />
+                        android:text="@string/budgets_left_to_spend" />
 
                     <TextView
                         android:id="@+id/tvTotalLeft"
@@ -99,7 +99,7 @@
                 android:layout_marginTop="10dp"
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
-                android:text="Budgets count what your everyday fund spends each month. Tap one to change it." />
+                android:text="@string/budgets_budgets_count_what_your_everyday" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

@@ -15,6 +15,7 @@ import com.example.expensemate.ui.common.FormSheet;
 import com.example.expensemate.ui.common.Pickers;
 import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.util.Currencies;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 import com.example.expensemate.viewmodel.AccountViewModel;
 import com.example.expensemate.viewmodel.FundViewModel;
@@ -40,7 +41,7 @@ public final class BillForm {
     /** {@code topUp} only names a new one as a fund top-up; picking both funds is what makes it one. */
     public static void show(FragmentActivity activity, @Nullable RecurringPayment bill, boolean topUp) {
         DialogBillFormBinding form = DialogBillFormBinding.inflate(LayoutInflater.from(activity));
-        SimpleDateFormat dateFormat = new SimpleDateFormat("d MMM yyyy", Locale.getDefault());
+        SimpleDateFormat dateFormat = Dates.format(Dates.DAY_MONTH_YEAR);
         Calendar ends = Calendar.getInstance();
         ends.add(Calendar.YEAR, 1);
 
@@ -134,12 +135,7 @@ public final class BillForm {
 
     // A variable bill such as a credit card can sit at zero until the statement arrives
     private static Double parseAllowingZero(String text) {
-        try {
-            double value = Double.parseDouble(text.trim());
-            return value >= 0 ? value : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return Money.parseAllowingZero(text);
     }
 
     private static Integer parseDay(String text) {

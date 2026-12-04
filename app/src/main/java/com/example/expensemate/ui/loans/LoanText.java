@@ -1,6 +1,7 @@
 package com.example.expensemate.ui.loans;
 
 import com.example.expensemate.data.LoanSummary;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 
 import java.text.SimpleDateFormat;
@@ -13,7 +14,7 @@ public final class LoanText {
     }
 
     public static String date(Date date) {
-        return date == null ? "" : new SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(date);
+        return date == null ? "" : Dates.format(Dates.DAY_MONTH_YEAR).format(date);
     }
 
     public static String statusLine(LoanSummary summary) {

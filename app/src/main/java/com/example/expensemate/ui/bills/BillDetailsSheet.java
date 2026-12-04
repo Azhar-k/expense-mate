@@ -23,6 +23,7 @@ import com.example.expensemate.ui.common.TransactionText;
 import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.Bills;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 import com.example.expensemate.util.Periods;
 import com.example.expensemate.viewmodel.FundViewModel;
@@ -101,7 +102,7 @@ public class BillDetailsSheet extends ExpandedSheet {
     private void render(RecurringPayment bill, RecurringPaymentsViewModel billsViewModel) {
         Calendar today = Calendar.getInstance();
         int period = requireArguments().getInt(ARG_PERIOD, Periods.current());
-        SimpleDateFormat dateFormat = new SimpleDateFormat("d MMM yyyy", Locale.getDefault());
+        SimpleDateFormat dateFormat = Dates.format(Dates.DAY_MONTH_YEAR);
         Bills.Status status = Bills.statusOf(bill, ledger, period, today);
         String month = Periods.name(period);
 

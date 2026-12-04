@@ -11,6 +11,7 @@ import com.example.expensemate.databinding.DialogFundFormBinding;
 import com.example.expensemate.ui.common.FormSheet;
 import com.example.expensemate.ui.common.Pickers;
 import com.example.expensemate.ui.common.Ui;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 import com.example.expensemate.viewmodel.FundViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -27,7 +28,7 @@ public final class FundForm {
 
     public static void show(FragmentActivity activity, @Nullable Fund fund) {
         DialogFundFormBinding form = DialogFundFormBinding.inflate(LayoutInflater.from(activity));
-        SimpleDateFormat format = new SimpleDateFormat("MMM yyyy", Locale.getDefault());
+        SimpleDateFormat format = Dates.format(Dates.SHORT_MONTH_YEAR);
         Calendar targetBy = Calendar.getInstance();
         final boolean[] hasTargetDate = { false };
 
@@ -92,7 +93,7 @@ public final class FundForm {
                 ? "Target of " + Money.format(fund.getTarget(), currency) + " reached"
                 : Money.format(toGo, currency) + " to go of " + Money.format(fund.getTarget(), currency));
         if (fund.getTargetDate() != null && toGo > 0) {
-            line.append(" · by ").append(new SimpleDateFormat("MMM yyyy", Locale.getDefault()).format(fund.getTargetDate()));
+            line.append(" · by ").append(Dates.format(Dates.SHORT_MONTH_YEAR).format(fund.getTargetDate()));
         }
         return line.toString();
     }

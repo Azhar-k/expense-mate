@@ -8,7 +8,7 @@
         android:id="@+id/tilName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Account name">
+        android:hint="@string/account_form_account_name">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etName"
@@ -27,7 +27,7 @@
 
         <AutoCompleteTextView
             android:id="@+id/etCurrency"
-            android:hint="Currency"
+            android:hint="@string/account_form_currency"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:imeOptions="actionNext"
@@ -40,7 +40,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:hint="Bank (optional)">
+        android:hint="@string/account_form_bank_optional">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etBank"
@@ -61,7 +61,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="10dp"
             android:layout_weight="1.4"
-            android:hint="Account number">
+            android:hint="@string/account_form_account_number">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etNumber"
@@ -74,7 +74,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="Card expiry">
+            android:hint="@string/account_form_card_expiry">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etExpiry"
@@ -90,7 +90,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:hint="Description (optional)">
+        android:hint="@string/account_form_description_optional">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etDescription"

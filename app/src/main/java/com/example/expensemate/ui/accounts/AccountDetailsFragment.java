@@ -29,6 +29,7 @@ import com.example.expensemate.ui.common.RowSwipe;
 import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.util.Currencies;
 import com.example.expensemate.util.CurrencyTotals;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.viewmodel.AccountViewModel;
 import com.example.expensemate.viewmodel.ActivityRow;
 import com.example.expensemate.viewmodel.FundViewModel;
@@ -263,7 +264,7 @@ public class AccountDetailsFragment extends Fragment {
                         default:
                             Pickers.pickRange(getChildFragmentManager(), (from, to) -> {
                                 TransactionFilter custom = new TransactionFilter();
-                                SimpleDateFormat format = new SimpleDateFormat("d MMM", Locale.getDefault());
+                                SimpleDateFormat format = Dates.format(Dates.DAY_MONTH);
                                 custom.fromMillis = from;
                                 custom.toMillis = to;
                                 custom.rangeLabel = format.format(new Date(from)) + " – " + format.format(new Date(to));

@@ -8,7 +8,7 @@
         android:id="@+id/tilPerson"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Lent to">
+        android:hint="@string/loan_form_lent_to">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etPerson"
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="10dp"
             android:layout_weight="1"
-            android:hint="Amount">
+            android:hint="@string/loan_form_amount">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etAmount"
@@ -42,7 +42,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="Lent on">
+            android:hint="@string/loan_form_lent_on">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etDate"
@@ -63,7 +63,7 @@
 
         <AutoCompleteTextView
             android:id="@+id/etCurrency"
-            android:hint="Currency"
+            android:hint="@string/loan_form_currency"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:imeOptions="actionNext"
@@ -75,7 +75,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:hint="Note (optional)">
+        android:hint="@string/loan_form_note_optional">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etNote"

@@ -1,7 +1,7 @@
 # Walleto vs Expense Mate: feature parity and production gaps
 
 Captured 2026-11-08 from a read of the Walleto repos, so they don't need scanning again when designing the
-missing pieces. Status column updated 2026-12-03.
+missing pieces. Status column updated 2026-12-03; production gaps (§6) updated 2026-12-04.
 
 Sources read:
 
@@ -220,31 +220,41 @@ Database version 20. Designed differently from Walleto, which keeps the bytes as
 
 1. **Package name `com.example.expensemate`.** Google Play rejects `com.example.*`, and it can't change after the
    first release. Deferred to the end on purpose.
-2. **Play SMS permission policy.** `READ_SMS` and `RECEIVE_SMS` need the Permissions Declaration Form ("SMS-based
-   money management" exception), a privacy policy URL, and an in-app disclosure before the permission prompt.
-   None of these exist yet.
+2. **Play SMS permission policy.** In-app part done: every SMS request goes through one disclosure
+   (`MainActivity.askForSmsPermission`) that says what is read, what is kept and where it goes, with a link to the
+   policy; notification access has its own. The privacy policy is `app/src/main/res/raw/privacy_policy.html`,
+   shown in Settings → Privacy policy. **Still for the developer:** host that file at a public URL, add a contact
+   email to its last section, and fill in the Permissions Declaration Form ("SMS-based money management").
 3. **Currency.** Done (§5).
 4. **Message parsing is India-only.** Needs user-defined patterns (gap #2), or per-country rule sets that can be
    downloaded.
-5. **No translations.** `values/strings.xml` has a single entry. About 20 layouts and about 170 places in the Java
-   code set text directly; lint counts 136 HardcodedText warnings. RTL is declared but untested.
+5. **Translations.** Layout, menu and navigation text is in `values/strings.xml` (about 180 strings), as is all
+   text added for items 2 and 6–9. **Still to do:** about 800 literals in 73 Java files (dialogs, snackbars, text
+   built by joining strings), then the translations themselves. RTL is declared but untested.
 
 ### Strongly recommended
 
-6. Release build hardening: `minifyEnabled false`, so turn on R8 with keep rules for Room and the Google APIs.
-7. Crash reporting: none at the moment.
-8. App lock with biometrics or a PIN.
-9. User data rights: delete all data in the app, export (CSV or PDF), Play's Data Safety form, and account deletion
-   if a backend is added.
+6. ~~Release build hardening~~: done. R8 and resource shrinking are on, with keep rules for the Google API
+   client in `proguard-rules.pro`. Checked on the emulator: a fresh install, every tab, and SMS capture. Keep each
+   release's `app/build/outputs/mapping/release/mapping.txt` to read crash reports (Play reads it from the bundle).
+7. ~~Crash reporting~~: done without a third-party service. `CrashLog` keeps the last crash's stack trace on the
+   phone, and the next launch offers to share it; nothing is sent on its own. Play installs also get Android
+   vitals in the Play Console.
+8. ~~App lock~~: done, with the phone's own fingerprint, face or screen lock (`AppLock`), not a PIN of the app's
+   own. Asks again after 30 seconds away; turning it on or off needs the screen lock too.
+9. User data rights: done in the app. Settings → Export transactions (CSV), and Delete all data
+   (`clearApplicationUserData`, so the app reopens as newly installed). **Still for the developer:** Play's Data
+   Safety form. Account deletion only matters if a backend is added.
 10. ~~Bill reminders~~: done. Bills are tracked month by month, with a reminder on the due date and a daily
     one while overdue until paid or skipped (Walleto has none).
-11. Dates: check fixed patterns such as `"d MMM"` and `"MM/yy"`, month boundaries across time zones, and
-    `dueDay` 31 in short months.
-12. Locale number input: `Money.parse` strips `,`, so `12,50` in a comma-decimal locale reads as 1250.
-13. Currency codes: `Currencies.isValid` relies on `java.util.Currency.getInstance`, which on Android accepts any
-    three letters (the desktop JVM, and so the unit tests, reject unknown codes). The filter sheet's "Any" was
-    being saved as the currency `ANY`; that is fixed, but other places that take a typed code can still store a
-    made-up one.
+11. ~~Dates~~: done. Shown dates go through `Dates`, which asks Android for the locale's order and grammar
+    ("Dec 4" in the US, "декабрь 2026" in Russian). Due day 31 already moved to the month's last day, and month
+    stepping clamps. Card expiry stays `MM/yy`, the format printed on cards.
+12. ~~Locale number input~~: done. `Money.parse` reads `12,50` as 12.5 where a comma is the decimal and `1,250` as
+    1250 where it groups; `Money.plain` writes the phone's separator so edits round-trip. Amounts in bank
+    messages use `Money.parseMessage`, which always reads a point as the decimal.
+13. ~~Currency codes~~: done. `Currencies.isValid` checks the list of available currencies, so `ANY` or `QQQ` no
+    longer get through on Android.
 
 ### If Expense Mate moves to the Walleto backend
 

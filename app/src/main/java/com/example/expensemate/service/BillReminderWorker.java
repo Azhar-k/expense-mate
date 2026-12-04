@@ -18,6 +18,7 @@ import com.example.expensemate.data.RecurringPaymentDao;
 import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.BillReminders;
 import com.example.expensemate.util.Bills;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 
 import java.text.SimpleDateFormat;
@@ -69,7 +70,7 @@ public class BillReminderWorker extends Worker {
         PendingIntent markPaid = PendingIntent.getBroadcast(context, id, paid,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String due = new SimpleDateFormat("d MMM", Locale.getDefault())
+        String due = Dates.format(Dates.DAY_MONTH)
                 .format(Bills.dueDate(reminder.bill, reminder.period).getTime());
         String text = Money.format(reminder.bill.getAmount(), reminder.bill.getCurrency()) + " · due " + due;
         if (reminder.monthsOverdue > 1) {

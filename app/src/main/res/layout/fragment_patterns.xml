@@ -25,7 +25,7 @@
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
                 android:paddingBottom="12dp"
-                android:text="Bank messages are read with these patterns, top to bottom. The first one that matches records the transaction. To add your bank, copy one of its messages and tap Pattern." />
+                android:text="@string/patterns_bank_messages_are_read_with" />
 
             <LinearLayout
                 android:id="@+id/list"
@@ -41,6 +41,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:contentDescription="Add pattern"
+        android:contentDescription="@string/patterns_add_pattern"
         app:srcCompat="@drawable/ic_add" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

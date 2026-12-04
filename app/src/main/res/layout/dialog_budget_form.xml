@@ -9,7 +9,7 @@
         android:id="@+id/tilName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Budget name">
+        android:hint="@string/budget_form_budget_name">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etName"
@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="10dp"
             android:layout_weight="1"
-            android:hint="Each month">
+            android:hint="@string/budget_form_each_month">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etAmount"
@@ -50,7 +50,7 @@
                 android:id="@+id/etCurrency"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Currency"
+                android:hint="@string/budget_form_currency"
                 android:imeOptions="actionNext"
                 android:inputType="textNoSuggestions"
                 android:maxLines="1" />
@@ -63,7 +63,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="Categories it covers" />
+        android:text="@string/budget_form_categories_it_covers" />
 
     <com.google.android.material.chip.ChipGroup
         android:id="@+id/chipsCategories"
@@ -77,5 +77,5 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Counts what your everyday fund spends in these categories each month. Spending from other funds was set aside already, so it doesn\'t count." />
+        android:text="@string/budget_form_counts_what_your_everyday_fund" />
 </LinearLayout>

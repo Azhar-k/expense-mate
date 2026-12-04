@@ -35,7 +35,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="@null"
-                android:hint="Search name, note or amount"
+                android:hint="@string/activity_search_name_note_or_amount"
                 android:imeOptions="actionSearch"
                 android:importantForAutofill="no"
                 android:inputType="text"
@@ -46,7 +46,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Clear search"
+                android:contentDescription="@string/activity_clear_search"
                 android:padding="10dp"
                 android:src="@drawable/ic_close"
                 android:visibility="gone"
@@ -71,7 +71,7 @@
                     style="@style/Widget.Material3.Chip.Assist"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Clear all"
+                    android:text="@string/activity_clear_all"
                     android:visibility="gone"
                     app:chipIcon="@drawable/ic_close" />
 
@@ -107,7 +107,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="More"
+                    android:text="@string/activity_more"
                     app:checkedIconVisible="false" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
@@ -152,7 +152,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="No transactions here" />
+            android:text="@string/activity_no_transactions_here" />
 
         <TextView
             android:id="@+id/tvEmptyHint"
@@ -161,7 +161,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:gravity="center"
-            android:text="Try a longer date range or clear the filters." />
+            android:text="@string/activity_try_a_longer_date_range" />
     </LinearLayout>
 
     <!-- Moves between funds and transfers between accounts, kept off Add so its sheet stays short -->
@@ -172,7 +172,7 @@
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="88dp"
-        android:contentDescription="Move money"
+        android:contentDescription="@string/activity_move_money"
         app:srcCompat="@drawable/ic_swap" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -181,6 +181,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:contentDescription="Add expense or income"
+        android:contentDescription="@string/activity_add_expense_or_income"
         app:srcCompat="@drawable/ic_add" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

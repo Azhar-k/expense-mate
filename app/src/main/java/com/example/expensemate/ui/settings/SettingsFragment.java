@@ -36,10 +36,12 @@ import com.example.expensemate.ui.accounts.WalletFragment;
 import com.example.expensemate.service.BackupWorker;
 import com.example.expensemate.service.DriveAuth;
 import com.example.expensemate.service.GoogleDriveService;
+import com.example.expensemate.ui.common.AppLock;
 import com.example.expensemate.ui.common.AppTheme;
 import com.example.expensemate.ui.common.ReorderDialog;
 import com.example.expensemate.ui.common.TabOrder;
 import com.example.expensemate.ui.common.Ui;
+import com.example.expensemate.util.Dates;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -69,6 +71,7 @@ public class SettingsFragment extends Fragment {
     /** Back up now was tapped on this screen, so its result is shown when it finishes. */
     private boolean manualBackupRequested;
     private ActivityResultLauncher<String> notificationPermission;
+    private ActivityResultLauncher<String> exportLauncher;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -77,6 +80,17 @@ public class SettingsFragment extends Fragment {
             if (binding != null) {
                 renderReminders();
             }
+        });
+        exportLauncher = registerForActivityResult(new ActivityResultContracts.CreateDocument("text/csv"), uri -> {
+            if (uri == null) {
+                return;
+            }
+            Ui.snackbar(requireActivity(), getString(R.string.export_working));
+            DataRights.exportCsv(requireContext(), uri, message -> {
+                if (isAdded()) {
+                    Ui.snackbar(requireActivity(), message);
+                }
+            });
         });
         if (savedInstanceState != null) {
             pendingAccount = savedInstanceState.getString(STATE_PENDING_ACCOUNT);
@@ -137,6 +151,16 @@ public class SettingsFragment extends Fragment {
 
         renderReminders();
         binding.rowReminderDays.getRoot().setOnClickListener(v -> chooseReminderDays());
+        renderAppLock();
+        configureRow(binding.rowExport, R.drawable.ic_download, getString(R.string.export_title),
+                getString(R.string.export_subtitle));
+        binding.rowExport.getRoot().setOnClickListener(v -> exportLauncher.launch(getString(R.string.export_file_name)));
+        configureRow(binding.rowPrivacyPolicy, R.drawable.ic_policy, getString(R.string.privacy_policy_title),
+                getString(R.string.privacy_policy_subtitle));
+        binding.rowPrivacyPolicy.getRoot().setOnClickListener(v -> PrivacyPolicy.show(requireContext()));
+        configureRow(binding.rowDeleteAll, R.drawable.ic_delete, getString(R.string.delete_all_title),
+                getString(R.string.delete_all_subtitle));
+        binding.rowDeleteAll.getRoot().setOnClickListener(v -> DataRights.confirmDeleteAll(requireActivity()));
 
         configureRow(binding.rowAbout, R.drawable.ic_info, "Expense Mate", "Version " + BuildConfig.VERSION_NAME);
         binding.rowAbout.getRoot().setOnClickListener(v -> new MaterialAlertDialogBuilder(requireContext())
@@ -218,6 +242,33 @@ public class SettingsFragment extends Fragment {
         binding.rowReminderDays.getRoot().setAlpha(on ? 1f : 0.5f);
     }
 
+    // Turning the lock on or off needs the screen lock, so someone holding an unlocked phone cannot quietly change it
+    private void renderAppLock() {
+        binding.switchAppLock.setOnCheckedChangeListener(null);
+        binding.switchAppLock.setChecked(AppLock.isOn(requireContext()));
+        binding.switchAppLock.setOnCheckedChangeListener((button, checked) -> {
+            // Stays as it was until the screen lock says yes
+            renderAppLock();
+            if (checked && !AppLock.isAvailable(requireContext())) {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.lock_unavailable_title)
+                        .setMessage(R.string.lock_unavailable_body)
+                        .setPositiveButton(R.string.lock_open_security_settings,
+                                (dialog, which) -> startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS)))
+                        .setNegativeButton(R.string.cancel, null)
+                        .show();
+                return;
+            }
+            AppLock.confirm(requireActivity(), getString(checked ? R.string.lock_confirm_on : R.string.lock_confirm_off),
+                    () -> {
+                        AppLock.setOn(requireContext().getApplicationContext(), checked);
+                        if (binding != null) {
+                            renderAppLock();
+                        }
+                    });
+        });
+    }
+
     private void chooseReminderDays() {
         Context context = requireContext();
         if (!BillReminderScheduler.canNotify(context)) {
@@ -285,7 +336,10 @@ public class SettingsFragment extends Fragment {
             } else if (ActivityCompat.shouldShowRequestPermissionRationale(requireActivity(),
                     android.Manifest.permission.READ_SMS) || !wasAskedForSms()) {
                 markAskedForSms();
-                ((MainActivity) requireActivity()).requestSmsPermission();
+                // Saying no to the explanation means Android was never asked
+                SharedPreferences prefs = prefs();
+                ((MainActivity) requireActivity()).askForSmsPermission(
+                        () -> prefs.edit().putBoolean("sms_asked", false).apply());
             } else {
                 // Android stops showing the prompt after a refusal, so only system settings can turn it on
                 openAppSettings();
@@ -296,8 +350,13 @@ public class SettingsFragment extends Fragment {
         configureRow(binding.rowNotifications, R.drawable.ic_bolt, "RCS notifications",
                 notifications ? "RCS bank messages are recorded automatically" : "Needs notification access");
         styleCaptureRow(binding.rowNotifications, notifications);
-        binding.rowNotifications.getRoot().setOnClickListener(
-                v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        binding.rowNotifications.getRoot().setOnClickListener(v -> {
+            if (MainActivity.isNotificationListenerEnabled(requireContext())) {
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            } else {
+                ((MainActivity) requireActivity()).explainNotificationAccess();
+            }
+        });
     }
 
     private boolean wasAskedForSms() {
@@ -427,8 +486,8 @@ public class SettingsFragment extends Fragment {
         Calendar now = Calendar.getInstance();
         boolean today = then.get(Calendar.YEAR) == now.get(Calendar.YEAR)
                 && then.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR);
-        SimpleDateFormat format = new SimpleDateFormat(today ? "'today,' HH:mm" : "d MMM yyyy, HH:mm",
-                Locale.getDefault());
+        SimpleDateFormat format = today ? new SimpleDateFormat("'today,' HH:mm", Locale.getDefault())
+                : Dates.withTime(Dates.DAY_MONTH_YEAR);
         binding.tvLastBackup.setText("Last backup: " + format.format(new Date(last)));
     }
 

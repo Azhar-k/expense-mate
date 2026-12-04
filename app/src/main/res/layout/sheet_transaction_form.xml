@@ -29,7 +29,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Expense" />
+                android:text="@string/transaction_form_expense" />
 
             <Button
                 android:id="@+id/btnIncome"
@@ -37,7 +37,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Income" />
+                android:text="@string/transaction_form_income" />
 
             <!-- Between funds, inside one account -->
             <Button
@@ -46,7 +46,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Move" />
+                android:text="@string/transaction_form_move" />
 
             <!-- Between accounts -->
             <Button
@@ -55,7 +55,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Transfer" />
+                android:text="@string/transaction_form_transfer" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <LinearLayout
@@ -98,7 +98,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="Enter an amount above zero"
+            android:text="@string/transaction_form_enter_an_amount_above_zero"
             android:textColor="@color/alert"
             android:visibility="gone" />
 
@@ -174,7 +174,7 @@
                 android:layout_marginStart="20dp"
                 android:layout_marginTop="12dp"
                 android:layout_marginEnd="20dp"
-                android:hint="Amount received"
+                android:hint="@string/transaction_form_amount_received"
                 android:visibility="gone">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -206,7 +206,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 app:chipIcon="@drawable/ic_add"
-                android:text="More details" />
+                android:text="@string/transaction_form_more_details" />
         </LinearLayout>
 
         <LinearLayout
@@ -221,7 +221,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:hint="Paid to">
+                android:hint="@string/transaction_form_paid_to">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etReceiver"
@@ -234,7 +234,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:hint="Note">
+                android:hint="@string/transaction_form_note">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etNote"
@@ -249,7 +249,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:hint="Linked bill">
+                android:hint="@string/transaction_form_linked_bill">
 
                 <AutoCompleteTextView
                     android:id="@+id/etBill"
@@ -269,6 +269,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Save" />
+            android:text="@string/transaction_form_save" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

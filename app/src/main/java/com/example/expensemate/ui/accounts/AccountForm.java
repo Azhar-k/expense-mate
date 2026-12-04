@@ -13,6 +13,7 @@ import com.example.expensemate.ui.common.FormSheet;
 import com.example.expensemate.ui.common.Pickers;
 import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.util.Currencies;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.viewmodel.AccountViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -29,7 +30,7 @@ public final class AccountForm {
 
     public static void show(FragmentActivity activity, @Nullable Account account) {
         DialogAccountFormBinding form = DialogAccountFormBinding.inflate(LayoutInflater.from(activity));
-        SimpleDateFormat format = new SimpleDateFormat("MMM yyyy", Locale.getDefault());
+        SimpleDateFormat format = Dates.format(Dates.SHORT_MONTH_YEAR);
         Calendar expiry = Calendar.getInstance();
         final boolean[] hasExpiry = { false };
 

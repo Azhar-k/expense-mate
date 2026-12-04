@@ -16,6 +16,7 @@ import com.example.expensemate.data.Transfers;
 import com.example.expensemate.domain.CaptureService;
 import com.example.expensemate.domain.Services;
 import com.example.expensemate.domain.TransactionService;
+import com.example.expensemate.util.Dates;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -220,7 +221,7 @@ public class TransactionViewModel extends AndroidViewModel {
         TransactionFilter f = TransactionFilter.lastDays(30);
         f.fromMillis = period.from.getTime();
         f.toMillis = period.to.getTime() - 1;
-        f.rangeLabel = new java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault()).format(period.from);
+        f.rangeLabel = Dates.format(Dates.MONTH_YEAR).format(period.from);
         f.fundId = period.fundId;
         f.accountId = period.accountId;
         f.category = category;

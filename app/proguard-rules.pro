@@ -1,21 +1,33 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Keep rules for the release build, which R8 shrinks and obfuscates.
+# Room, WorkManager, AppCompat and Material ship their own rules inside their AARs.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Readable stack traces in crash reports: keep line numbers, hide the source file names
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# The Google API client fills model classes by reflection over fields marked @Key,
+# and reads generic types from signatures
+-keepattributes Signature,*Annotation*,EnclosingMethod,InnerClasses
+-keepclassmembers class * {
+    @com.google.api.client.util.Key <fields>;
+}
+-keep class com.google.api.services.drive.** { *; }
+-keep class com.google.api.client.googleapis.json.GoogleJsonError { *; }
+-keep class com.google.api.client.googleapis.json.GoogleJsonError$ErrorInfo { *; }
+-keep class com.google.api.client.googleapis.json.GoogleJsonErrorContainer { *; }
+-keep class com.google.api.client.json.GenericJson { *; }
+-keep class com.google.api.client.util.GenericData { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Optional dependencies of the Google API client that are not on Android
+-dontwarn com.google.api.client.extensions.android.**
+-dontwarn com.google.api.client.googleapis.extensions.android.**
+-dontwarn com.google.android.gms.**
+-dontwarn javax.annotation.**
+-dontwarn javax.naming.**
+-dontwarn org.ietf.jgss.**
+-dontwarn org.apache.http.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn com.google.j2objc.annotations.**
+-dontwarn org.checkerframework.**
+-dontwarn sun.misc.Unsafe
+

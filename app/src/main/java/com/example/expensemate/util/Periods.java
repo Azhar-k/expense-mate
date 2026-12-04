@@ -45,12 +45,11 @@ public final class Periods {
     /** "November", or "November 2025" when it is not this year. */
     public static String name(int period) {
         boolean thisYear = period / 100 == current() / 100;
-        return new SimpleDateFormat(thisYear ? "MMMM" : "MMMM yyyy", Locale.getDefault())
-                .format(firstDay(period).getTime());
+        return Dates.format(thisYear ? Dates.MONTH : Dates.MONTH_YEAR, firstDay(period).getTime());
     }
 
     /** "Nov". */
     public static String shortName(int period) {
-        return new SimpleDateFormat("MMM", Locale.getDefault()).format(firstDay(period).getTime());
+        return Dates.format(Dates.SHORT_MONTH).format(firstDay(period).getTime());
     }
 }

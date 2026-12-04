@@ -71,7 +71,7 @@
                 style="@style/Text.ExpenseMate.Sub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Category" />
+                android:text="@string/transaction_details_category" />
 
             <HorizontalScrollView
                 android:layout_width="match_parent"
@@ -91,7 +91,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Fund" />
+                android:text="@string/transaction_details_fund" />
 
             <HorizontalScrollView
                 android:layout_width="match_parent"
@@ -111,7 +111,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Account" />
+                android:text="@string/transaction_details_account" />
 
             <HorizontalScrollView
                 android:layout_width="match_parent"
@@ -154,7 +154,7 @@
                     style="@style/Text.ExpenseMate.Sub"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Money lent" />
+                    android:text="@string/transaction_details_money_lent" />
 
                 <TextView
                     android:id="@+id/tvLoan"
@@ -168,7 +168,7 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Unlink"
+                android:text="@string/transaction_details_unlink"
                 android:textSize="12sp" />
 
             <Button
@@ -195,7 +195,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Count in summary"
+                android:text="@string/transaction_details_count_in_summary"
                 android:textColor="@color/on_surface_variant" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
@@ -228,7 +228,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:text="Delete"
+                android:text="@string/transaction_details_delete"
                 android:textColor="@color/alert" />
 
             <Button
@@ -237,7 +237,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Edit" />
+                android:text="@string/transaction_details_edit" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

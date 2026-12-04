@@ -51,6 +51,9 @@ public class CurrenciesTest {
         assertNull(Currencies.fromLabel("dirham"));
         assertNull(Currencies.fromLabel(""));
         assertFalse(Currencies.isValid("XX"));
+        assertFalse("Three letters are not enough on their own", Currencies.isValid("ANY"));
+        assertFalse(Currencies.isValid("QQQ"));
+        assertFalse("Codes are upper case", Currencies.isValid("inr"));
         assertTrue(Currencies.isValid("JPY"));
     }
 

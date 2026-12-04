@@ -18,7 +18,7 @@
             android:layout_marginTop="4dp"
             android:paddingStart="4dp"
             android:paddingBottom="6dp"
-            android:text="Automatic capture" />
+            android:text="@string/settings_automatic_capture" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
@@ -46,7 +46,7 @@
             android:layout_marginTop="16dp"
             android:paddingStart="4dp"
             android:paddingBottom="6dp"
-            android:text="Appearance" />
+            android:text="@string/settings_appearance" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
@@ -78,7 +78,7 @@
             android:layout_marginTop="16dp"
             android:paddingStart="4dp"
             android:paddingBottom="6dp"
-            android:text="Reminders" />
+            android:text="@string/settings_reminders" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
@@ -97,7 +97,7 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="16dp"
                     android:paddingBottom="8dp"
-                    android:text="Remind me about bills" />
+                    android:text="@string/settings_remind_me_about_bills" />
 
                 <include
                     android:id="@+id/rowReminderDays"
@@ -112,7 +112,7 @@
             android:layout_marginTop="16dp"
             android:paddingStart="4dp"
             android:paddingBottom="6dp"
-            android:text="Google Drive backup" />
+            android:text="@string/settings_google_drive_backup" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
@@ -166,7 +166,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Back up automatically every day" />
+                    android:text="@string/settings_back_up_automatically_every_day" />
 
                 <Button
                     android:id="@+id/btnSignIn"
@@ -174,7 +174,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Sign in with Google" />
+                    android:text="@string/settings_sign_in_with_google" />
 
                 <Button
                     android:id="@+id/btnBackup"
@@ -182,7 +182,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Back up now" />
+                    android:text="@string/settings_back_up_now" />
 
                 <LinearLayout
                     android:id="@+id/groupBackupActions"
@@ -198,7 +198,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:text="Restore"
+                        android:text="@string/settings_restore"
                         android:textSize="13sp" />
 
                     <Button
@@ -207,7 +207,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Clear old backups"
+                        android:text="@string/settings_clear_old_backups"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -217,7 +217,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:text="Sign out" />
+                    android:text="@string/settings_sign_out" />
 
                 <TextView
                     android:id="@+id/tvBackupStatus"
@@ -236,7 +236,57 @@
             android:layout_marginTop="16dp"
             android:paddingStart="4dp"
             android:paddingBottom="6dp"
-            android:text="About" />
+            android:text="@string/settings_section_privacy" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchAppLock"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/lock_switch" />
+
+                <TextView
+                    style="@style/Text.ExpenseMate.SubLine"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="72dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/lock_switch_hint" />
+
+                <include
+                    android:id="@+id/rowExport"
+                    layout="@layout/item_settings_row" />
+
+                <include
+                    android:id="@+id/rowPrivacyPolicy"
+                    layout="@layout/item_settings_row" />
+
+                <include
+                    android:id="@+id/rowDeleteAll"
+                    layout="@layout/item_settings_row" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            style="@style/Text.ExpenseMate.Section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:paddingStart="4dp"
+            android:paddingBottom="6dp"
+            android:text="@string/settings_about" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"

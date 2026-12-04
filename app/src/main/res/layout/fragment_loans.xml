@@ -39,7 +39,7 @@
                             style="@style/Text.ExpenseMate.Sub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="To get back" />
+                            android:text="@string/loans_to_get_back" />
 
                         <TextView
                             android:id="@+id/tvOutstanding"
@@ -65,7 +65,7 @@
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
                 android:paddingBottom="6dp"
-                android:text="Open" />
+                android:text="@string/loans_open" />
 
             <LinearLayout
                 android:id="@+id/listOpen"
@@ -82,7 +82,7 @@
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
                 android:paddingBottom="6dp"
-                android:text="Returned"
+                android:text="@string/loans_returned"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -99,6 +99,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:contentDescription="Add loan"
+        android:contentDescription="@string/loans_add_loan"
         app:srcCompat="@drawable/ic_add" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

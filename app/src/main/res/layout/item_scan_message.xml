@@ -48,7 +48,7 @@
             style="@style/Text.ExpenseMate.Tag"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Add" />
+            android:text="@string/scan_message_add" />
     </LinearLayout>
 
     <View

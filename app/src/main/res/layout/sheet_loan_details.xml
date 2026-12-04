@@ -65,7 +65,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:paddingBottom="4dp"
-            android:text="Linked transactions"
+            android:text="@string/loan_details_linked_transactions"
             android:visibility="gone" />
 
         <LinearLayout
@@ -87,7 +87,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:text="Record a return" />
+                android:text="@string/loan_details_record_a_return" />
 
             <Button
                 android:id="@+id/btnClose"
@@ -95,7 +95,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Mark as returned" />
+                android:text="@string/loan_details_mark_as_returned" />
         </LinearLayout>
 
         <LinearLayout
@@ -111,7 +111,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:text="Delete"
+                android:text="@string/loan_details_delete"
                 android:textColor="@color/alert" />
 
             <Button
@@ -120,7 +120,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Edit" />
+                android:text="@string/loan_details_edit" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

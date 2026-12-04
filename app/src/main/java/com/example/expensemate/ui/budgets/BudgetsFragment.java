@@ -18,6 +18,7 @@ import com.example.expensemate.databinding.ItemBudgetRowBinding;
 import com.example.expensemate.ui.common.ReorderDialog;
 import com.example.expensemate.util.Currencies;
 import com.example.expensemate.util.CurrencyTotals;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 import com.example.expensemate.viewmodel.AccountViewModel;
 import com.example.expensemate.viewmodel.BudgetViewModel;
@@ -53,7 +54,7 @@ public class BudgetsFragment extends Fragment {
         binding.btnNextMonth.setOnClickListener(v -> viewModel.shiftMonth(1));
 
         viewModel.getMonth().observe(getViewLifecycleOwner(), month -> {
-            binding.tvMonth.setText(new SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(new Date(month)));
+            binding.tvMonth.setText(Dates.format(Dates.MONTH_YEAR).format(new Date(month)));
             boolean current = viewModel.isCurrentMonth();
             binding.btnNextMonth.setEnabled(!current);
             binding.btnNextMonth.setAlpha(current ? 0.3f : 1f);

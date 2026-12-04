@@ -114,8 +114,44 @@ public final class Money {
         return digits < 0 ? 2 : digits;
     }
 
-    /** @return the amount, or null unless the text is a number above zero */
+    /**
+     * Reads an amount the user typed, in the phone's language: "12,50" is twelve and a half where a comma
+     * is the decimal separator, and "1,250" is twelve hundred and fifty where it groups thousands.
+     *
+     * @return the amount, or null unless the text is a number above zero
+     */
     public static Double parse(String text) {
+        return parse(text, Locale.getDefault());
+    }
+
+    public static Double parse(String text, Locale locale) {
+        Double value = parseAllowingZero(text, locale);
+        return value != null && value > 0 ? value : null;
+    }
+
+    /** As parse, but zero is allowed, for a bill that waits on its statement. */
+    public static Double parseAllowingZero(String text) {
+        return parseAllowingZero(text, Locale.getDefault());
+    }
+
+    public static Double parseAllowingZero(String text, Locale locale) {
+        String normalized = normalizeNumber(text, decimalSeparator(locale));
+        if (normalized == null) {
+            return null;
+        }
+        try {
+            double value = Double.parseDouble(normalized);
+            return value >= 0 && !Double.isInfinite(value) && !Double.isNaN(value) ? value : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Reads an amount out of a bank message, where a comma always groups and a point is always the decimal,
+     * whatever the phone's language.
+     */
+    public static Double parseMessage(String text) {
         if (text == null) {
             return null;
         }
@@ -127,9 +163,61 @@ public final class Money {
         }
     }
 
-    /** Plain digits for an edit field, with no trailing .0 */
+    static char decimalSeparator(Locale locale) {
+        return java.text.DecimalFormatSymbols.getInstance(locale).getDecimalSeparator();
+    }
+
+    /**
+     * Turns typed digits into what Double.parseDouble reads, or null if they are not a plain number.
+     * Spaces and apostrophes group digits (1 250, 1'250). When both a point and a comma appear, the last
+     * one is the decimal. A lone separator is the decimal unless it is followed by exactly three digits
+     * and is not the phone's own decimal separator, or it appears more than once.
+     */
+    static String normalizeNumber(String text, char localeDecimal) {
+        if (text == null) {
+            return null;
+        }
+        String digits = text.trim().replaceAll("[\\s  '’]", "");
+        if (digits.isEmpty() || !digits.matches("[0-9.,]+") || !digits.matches(".*[0-9].*")) {
+            return null;
+        }
+        int lastPoint = digits.lastIndexOf('.');
+        int lastComma = digits.lastIndexOf(',');
+        char decimal;
+        if (lastPoint >= 0 && lastComma >= 0) {
+            decimal = lastPoint > lastComma ? '.' : ',';
+        } else if (lastPoint < 0 && lastComma < 0) {
+            return digits;
+        } else {
+            char separator = lastPoint >= 0 ? '.' : ',';
+            int last = Math.max(lastPoint, lastComma);
+            boolean once = digits.indexOf(separator) == last;
+            boolean threeAfter = digits.length() - last - 1 == 3;
+            decimal = once && (!threeAfter || separator == localeDecimal) ? separator : 0;
+        }
+        char grouping = decimal == '.' ? ',' : '.';
+        if (decimal == 0) {
+            // Only grouping separators, such as 1,250 or 1.250.000
+            return digits.replace(".", "").replace(",", "");
+        }
+        int decimalAt = digits.lastIndexOf(decimal);
+        String whole = digits.substring(0, decimalAt);
+        String fraction = digits.substring(decimalAt + 1);
+        if (whole.indexOf(decimal) >= 0 || fraction.indexOf(grouping) >= 0) {
+            return null;
+        }
+        whole = whole.replace(String.valueOf(grouping), "");
+        return (whole.isEmpty() ? "0" : whole) + (fraction.isEmpty() ? "" : "." + fraction);
+    }
+
+    /** Plain digits for an edit field, with no trailing .0 and the phone's decimal separator. */
     public static String plain(double amount) {
-        return BigDecimal.valueOf(amount).stripTrailingZeros().toPlainString();
+        return plain(amount, Locale.getDefault());
+    }
+
+    public static String plain(double amount, Locale locale) {
+        String digits = BigDecimal.valueOf(amount).stripTrailingZeros().toPlainString();
+        return digits.replace('.', decimalSeparator(locale));
     }
 
     private static String groupInLakhs(String digits) {

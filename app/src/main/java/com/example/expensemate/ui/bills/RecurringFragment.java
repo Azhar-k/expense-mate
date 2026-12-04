@@ -27,6 +27,7 @@ import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.Bills;
 import com.example.expensemate.util.Currencies;
 import com.example.expensemate.util.CurrencyTotals;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 import com.example.expensemate.util.Periods;
 import com.example.expensemate.viewmodel.AccountViewModel;
@@ -204,7 +205,7 @@ public class RecurringFragment extends Fragment {
         }
         Calendar today = Calendar.getInstance();
         int current = Periods.current();
-        binding.tvMonth.setText(new SimpleDateFormat("MMMM yyyy", Locale.getDefault())
+        binding.tvMonth.setText(Dates.format(Dates.MONTH_YEAR)
                 .format(Periods.firstDay(period).getTime()));
         boolean canGoOn = period < Periods.plus(current, MONTHS_AHEAD);
         binding.btnNextMonth.setEnabled(canGoOn);

@@ -17,7 +17,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Expense" />
+            android:text="@string/category_form_expense" />
 
         <Button
             android:id="@+id/typeIncome"
@@ -25,14 +25,14 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Income" />
+            android:text="@string/category_form_income" />
     </com.google.android.material.button.MaterialButtonToggleGroup>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Category name">
+        android:hint="@string/category_form_category_name">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etName"
@@ -50,5 +50,5 @@
         android:minHeight="56dp"
         android:paddingStart="16dp"
         android:paddingEnd="12dp"
-        android:text="Default for captured transactions" />
+        android:text="@string/category_form_default_for_captured_transactions" />
 </LinearLayout>

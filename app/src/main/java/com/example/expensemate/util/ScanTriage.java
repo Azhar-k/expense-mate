@@ -36,6 +36,6 @@ public final class ScanTriage {
             return null;
         }
         Matcher matcher = AMOUNT.matcher(body);
-        return matcher.find() ? Money.parse(matcher.group(1)) : null;
+        return matcher.find() ? Money.parseMessage(matcher.group(1)) : null;
     }
 }

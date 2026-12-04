@@ -35,15 +35,24 @@ public final class Currencies {
         }
     }
 
+    /**
+     * Whether the code is a currency the phone knows. Android's Currency.getInstance accepts any three
+     * letters, so a made-up code such as ANY would get through it; the list of available currencies does not.
+     */
     public static boolean isValid(String code) {
-        if (code == null || code.length() != 3) {
-            return false;
-        }
-        try {
-            java.util.Currency.getInstance(code);
-            return true;
-        } catch (IllegalArgumentException e) {
-            return false;
+        return code != null && code.length() == 3 && Known.CODES.contains(code);
+    }
+
+    // Built on first use, so code that never checks a currency does not pay for it
+    private static final class Known {
+        static final Set<String> CODES = build();
+
+        private static Set<String> build() {
+            Set<String> codes = new java.util.HashSet<>();
+            for (java.util.Currency currency : java.util.Currency.getAvailableCurrencies()) {
+                codes.add(currency.getCurrencyCode());
+            }
+            return java.util.Collections.unmodifiableSet(codes);
         }
     }
 

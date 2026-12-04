@@ -8,7 +8,7 @@
         android:id="@+id/tilName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Fund name">
+        android:hint="@string/fund_form_fund_name">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etName"
@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="10dp"
             android:layout_weight="1"
-            android:hint="Target (optional)">
+            android:hint="@string/fund_form_target_optional">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etTarget"
@@ -43,7 +43,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="By (optional)">
+            android:hint="@string/fund_form_by_optional">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etTargetDate"
@@ -59,7 +59,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:hint="Description (optional)">
+        android:hint="@string/fund_form_description_optional">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etDescription"

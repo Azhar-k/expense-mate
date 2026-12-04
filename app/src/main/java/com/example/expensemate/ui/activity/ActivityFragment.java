@@ -29,6 +29,7 @@ import com.example.expensemate.ui.common.MoneyPicker;
 import com.example.expensemate.ui.common.Pickers;
 import com.example.expensemate.ui.common.RowSwipe;
 import com.example.expensemate.ui.common.Ui;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.viewmodel.AccountViewModel;
 import com.example.expensemate.viewmodel.ActivityRow;
 import com.example.expensemate.viewmodel.CategoryViewModel;
@@ -298,7 +299,7 @@ public class ActivityFragment extends Fragment {
     private void chooseCustomRange() {
         Pickers.pickRange(getChildFragmentManager(), (from, to) -> {
             TransactionFilter filter = viewModel.getFilter().getValue().copy();
-            SimpleDateFormat format = new SimpleDateFormat("d MMM", Locale.getDefault());
+            SimpleDateFormat format = Dates.format(Dates.DAY_MONTH);
             filter.fromMillis = from;
             filter.toMillis = to;
             filter.rangeLabel = format.format(new Date(from)) + " – " + format.format(new Date(to));

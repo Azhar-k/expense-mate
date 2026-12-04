@@ -3,6 +3,7 @@ package com.example.expensemate.viewmodel;
 import com.example.expensemate.data.Transaction;
 import com.example.expensemate.data.Transfers;
 import com.example.expensemate.util.CurrencyTotals;
+import com.example.expensemate.util.Dates;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -181,8 +182,8 @@ public class ActivityRow {
         if (sameDay(day, yesterday)) {
             return "Yesterday";
         }
-        String pattern = day.get(Calendar.YEAR) == now.get(Calendar.YEAR) ? "d MMMM" : "d MMMM yyyy";
-        return new SimpleDateFormat(pattern, Locale.getDefault()).format(day.getTime());
+        String skeleton = day.get(Calendar.YEAR) == now.get(Calendar.YEAR) ? Dates.DAY_FULL_MONTH : Dates.DAY_FULL_MONTH_YEAR;
+        return Dates.format(skeleton, day.getTime());
     }
 
     private static boolean sameDay(Calendar a, Calendar b) {

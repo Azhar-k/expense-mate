@@ -8,6 +8,7 @@ import com.example.expensemate.data.RecurringPayment;
 import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.Bills;
+import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Periods;
 
 import java.text.SimpleDateFormat;
@@ -43,7 +44,7 @@ public final class BillText {
 
     /** A line such as "Due 15 Oct · in 3 days", "Paid 1 Oct" or "Missed · was due 15 Sep". */
     public static String statusLine(RecurringPayment bill, BillLedger ledger, int period, Calendar today) {
-        SimpleDateFormat dayMonth = new SimpleDateFormat("d MMM", Locale.getDefault());
+        SimpleDateFormat dayMonth = Dates.format(Dates.DAY_MONTH);
         String due = dayMonth.format(Bills.dueDate(bill, period).getTime());
         int days = Bills.daysUntilDue(bill, period, today);
         switch (Bills.statusOf(bill, ledger, period, today)) {

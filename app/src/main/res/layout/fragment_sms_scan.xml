@@ -24,7 +24,7 @@
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Today"
+                android:text="@string/sms_scan_today"
                 app:checkedIconVisible="false" />
 
             <com.google.android.material.chip.Chip
@@ -32,7 +32,7 @@
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="7 days"
+                android:text="@string/sms_scan_7_days"
                 app:checkedIconVisible="false" />
 
             <com.google.android.material.chip.Chip
@@ -41,7 +41,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="30 days"
+                android:text="@string/sms_scan_30_days"
                 app:checkedIconVisible="false" />
 
             <com.google.android.material.chip.Chip
@@ -49,7 +49,7 @@
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Custom"
+                android:text="@string/sms_scan_custom"
                 app:checkedIconVisible="false" />
         </com.google.android.material.chip.ChipGroup>
 
@@ -59,7 +59,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Scan messages" />
+            android:text="@string/sms_scan_scan_messages" />
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress"
@@ -110,7 +110,7 @@
                         style="@style/Text.ExpenseMate.Sub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Added" />
+                        android:text="@string/sms_scan_added" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -137,7 +137,7 @@
                         style="@style/Text.ExpenseMate.Sub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Already in" />
+                        android:text="@string/sms_scan_already_in" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -163,7 +163,7 @@
                         style="@style/Text.ExpenseMate.Sub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Not understood" />
+                        android:text="@string/sms_scan_not_understood" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
@@ -176,7 +176,7 @@
             android:layout_marginTop="16dp"
             android:paddingStart="4dp"
             android:paddingBottom="6dp"
-            android:text="Not understood"
+            android:text="@string/sms_scan_not_understood"
             android:visibility="gone" />
 
         <LinearLayout
@@ -191,6 +191,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Paste a message instead" />
+            android:text="@string/sms_scan_paste_a_message_instead" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

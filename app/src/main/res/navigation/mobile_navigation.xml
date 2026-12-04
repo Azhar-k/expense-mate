@@ -7,28 +7,28 @@
     <fragment
         android:id="@+id/navigation_home"
         android:name="com.example.expensemate.ui.home.HomeFragment"
-        android:label="Home" />
+        android:label="@string/mobile_navigation_home" />
 
     <fragment
         android:id="@+id/navigation_activity"
         android:name="com.example.expensemate.ui.activity.ActivityFragment"
-        android:label="Activity" />
+        android:label="@string/mobile_navigation_activity" />
 
     <fragment
         android:id="@+id/navigation_bills"
         android:name="com.example.expensemate.ui.bills.RecurringFragment"
-        android:label="Recurring" />
+        android:label="@string/mobile_navigation_recurring" />
 
     <fragment
         android:id="@+id/navigation_money"
         android:name="com.example.expensemate.ui.accounts.WalletFragment"
-        android:label="Wallet" />
+        android:label="@string/mobile_navigation_wallet" />
 
     <!-- One screen for a fund or an account: their ids can be equal, so kind says which -->
     <fragment
         android:id="@+id/account_details_fragment"
         android:name="com.example.expensemate.ui.accounts.AccountDetailsFragment"
-        android:label="Details">
+        android:label="@string/mobile_navigation_details">
         <argument
             android:name="kind"
             app:argType="string" />
@@ -40,22 +40,22 @@
     <fragment
         android:id="@+id/navigation_loans"
         android:name="com.example.expensemate.ui.loans.LoansFragment"
-        android:label="Money lent" />
+        android:label="@string/mobile_navigation_money_lent" />
 
     <fragment
         android:id="@+id/navigation_settings"
         android:name="com.example.expensemate.ui.settings.SettingsFragment"
-        android:label="Settings" />
+        android:label="@string/mobile_navigation_settings" />
 
     <fragment
         android:id="@+id/navigation_sms_scan"
         android:name="com.example.expensemate.ui.sms.SmsScanFragment"
-        android:label="Scan messages" />
+        android:label="@string/mobile_navigation_scan_messages" />
 
     <fragment
         android:id="@+id/navigation_patterns"
         android:name="com.example.expensemate.ui.patterns.PatternsFragment"
-        android:label="Message patterns">
+        android:label="@string/mobile_navigation_message_patterns">
         <argument
             android:name="sharedText"
             android:defaultValue="@null"
@@ -66,5 +66,5 @@
     <fragment
         android:id="@+id/navigation_categories"
         android:name="com.example.expensemate.ui.categories.CategoriesFragment"
-        android:label="Categories" />
+        android:label="@string/mobile_navigation_categories" />
 </navigation>

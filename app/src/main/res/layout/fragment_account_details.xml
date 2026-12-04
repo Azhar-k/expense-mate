@@ -22,7 +22,7 @@
                 style="@style/Text.ExpenseMate.Sub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Balance" />
+                android:text="@string/account_details_balance" />
 
             <TextView
                 android:id="@+id/tvBalance"
@@ -69,7 +69,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="No transactions in these dates."
+            android:text="@string/account_details_no_transactions_in_these_dates"
             android:visibility="gone" />
     </FrameLayout>
 </LinearLayout>

@@ -110,6 +110,52 @@ public class MoneyTest {
         assertEquals("600.5", Money.plain(600.5));
     }
 
+    @Test
+    public void aCommaIsTheDecimalWhereThePhoneUsesOne() {
+        Locale german = Locale.GERMANY;
+        assertEquals(Double.valueOf(12.5), Money.parse("12,50", german));
+        assertEquals(Double.valueOf(1.25), Money.parse("1,250", german));
+        assertEquals("A lone point before three digits groups", Double.valueOf(1250), Money.parse("1.250", german));
+        assertEquals(Double.valueOf(1250.5), Money.parse("1.250,50", german));
+        assertEquals(Double.valueOf(1250000), Money.parse("1.250.000", german));
+        assertEquals(Double.valueOf(1250.5), Money.parse("1 250,5", Locale.FRANCE));
+        assertEquals(Double.valueOf(1250.5), Money.parse("1'250.50", new Locale("de", "CH")));
+    }
+
+    @Test
+    public void aCommaGroupsWhereThePhoneUsesAPoint() {
+        Locale english = Locale.US;
+        assertEquals(Double.valueOf(1250), Money.parse("1,250", english));
+        assertEquals(Double.valueOf(125000), Money.parse("1,25,000", english));
+        assertEquals("Not three digits after it, so it can only be a decimal", Double.valueOf(12.5),
+                Money.parse("12,5", english));
+        assertEquals(Double.valueOf(1.25), Money.parse("1.250", english));
+        assertEquals(Double.valueOf(0.5), Money.parse(".5", english));
+        assertNull(Money.parse("1.2.3,4,5", english));
+        assertNull(Money.parse("12a", english));
+        assertNull(Money.parse(",", english));
+    }
+
+    @Test
+    public void zeroIsAllowedOnlyWhenAsked() {
+        assertNull(Money.parse("0,00", Locale.GERMANY));
+        assertEquals(Double.valueOf(0), Money.parseAllowingZero("0,00", Locale.GERMANY));
+    }
+
+    @Test
+    public void plainRoundTripsInThePhonesLanguage() {
+        assertEquals("12,345", Money.plain(12.345, Locale.GERMANY));
+        assertEquals(Double.valueOf(12.345), Money.parse(Money.plain(12.345, Locale.GERMANY), Locale.GERMANY));
+        assertEquals(Double.valueOf(1250.5), Money.parse(Money.plain(1250.5, Locale.US), Locale.US));
+    }
+
+    @Test
+    public void messageAmountsAlwaysUseAPointWhateverThePhone() {
+        Locale.setDefault(Locale.GERMANY);
+        assertEquals(Double.valueOf(1250), Money.parseMessage("1,250"));
+        assertEquals(Double.valueOf(1250.5), Money.parseMessage("1,250.50"));
+    }
+
     private static String digitsOf(String formatted) {
         return formatted.replaceAll("[^0-9.,]", "");
     }

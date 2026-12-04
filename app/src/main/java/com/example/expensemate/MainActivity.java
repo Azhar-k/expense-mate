@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -35,9 +36,12 @@ import com.example.expensemate.data.LoanSummary;
 import com.example.expensemate.service.RcsNotificationListenerService;
 import com.example.expensemate.service.MmsChangeJob;
 import com.example.expensemate.service.BillReminderScheduler;
+import com.example.expensemate.ui.common.AppLock;
 import com.example.expensemate.ui.common.AppTheme;
 import com.example.expensemate.ui.common.TabOrder;
 import com.example.expensemate.ui.patterns.PatternsFragment;
+import com.example.expensemate.ui.settings.PrivacyPolicy;
+import com.example.expensemate.util.CrashLog;
 import com.example.expensemate.util.CurrencyTotals;
 import com.example.expensemate.util.Receipts;
 import com.example.expensemate.viewmodel.LoanViewModel;
@@ -103,11 +107,50 @@ public class MainActivity extends AppCompatActivity {
             Context app = getApplicationContext();
             Receipts.background(() -> Receipts.cleanUp(app, AppDatabase.getDatabase(app)));
             openBillsFromReminder(getIntent());
+            offerCrashReport();
         }
         if (savedInstanceState == null && openSharedMessage(getIntent())) {
             return; // Sharing a message is not the moment to ask for permissions
         }
         startCaptureSetup();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        AppLock.onShown(this);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        AppLock.onHidden(this);
+    }
+
+    // After a crash, asks once whether to share the report; it is only ever sent by the user's own choice
+    private void offerCrashReport() {
+        String report = CrashLog.pending(this);
+        if (report == null) {
+            return;
+        }
+        CrashLog.clear(this);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.crash_title)
+                .setMessage(R.string.crash_body)
+                .setPositiveButton(R.string.crash_share, (dialog, which) -> {
+                    Intent send = new Intent(Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.crash_subject))
+                            .putExtra(Intent.EXTRA_TEXT, report);
+                    startActivity(Intent.createChooser(send, getString(R.string.crash_share)));
+                })
+                .setNeutralButton(R.string.crash_view, (dialog, which) -> new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.crash_view)
+                        .setMessage(report)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show())
+                .setNegativeButton(R.string.crash_dismiss, null)
+                .show();
     }
 
     /** Puts the bottom tabs in the order saved in Settings. */
@@ -271,17 +314,35 @@ public class MainActivity extends AppCompatActivity {
             askForNotificationAccessOnce();
         } else if (!prefs().getBoolean(PREF_SMS_EXPLAINED, false)) {
             prefs().edit().putBoolean(PREF_SMS_EXPLAINED, true).apply();
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle("Track payments automatically")
-                    .setMessage("Expense Mate reads bank messages on your phone to record transactions. "
-                            + "Messages stay on this device unless you back them up to your own Google Drive.")
-                    .setPositiveButton("Continue", (dialog, which) -> requestSmsPermission())
-                    .setNegativeButton("Not now", (dialog, which) -> askForNotificationAccessOnce())
-                    .show();
+            askForSmsPermission(this::askForNotificationAccessOnce);
         }
     }
 
-    public void requestSmsPermission() {
+    /**
+     * Says what reading SMS is for, what is kept and where it goes, and only then shows Android's prompt.
+     * Google Play requires this before every SMS permission request, so nothing else asks directly.
+     *
+     * @param onDeclined runs when the user says no here, before Android is asked
+     */
+    public void askForSmsPermission(@Nullable Runnable onDeclined) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sms_disclosure_title)
+                .setMessage(R.string.sms_disclosure_body)
+                .setCancelable(false)
+                .setPositiveButton(R.string.sms_disclosure_allow, (dialog, which) -> requestSmsPermission())
+                .setNegativeButton(R.string.sms_disclosure_decline, (dialog, which) -> {
+                    if (onDeclined != null) {
+                        onDeclined.run();
+                    }
+                })
+                .setNeutralButton(R.string.privacy_policy_title, (dialog, which) -> {
+                    // Reading the policy should not count as an answer, so ask again after it
+                    PrivacyPolicy.show(this, () -> askForSmsPermission(onDeclined));
+                })
+                .show();
+    }
+
+    private void requestSmsPermission() {
         ActivityCompat.requestPermissions(this,
                 new String[] { Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS },
                 SMS_PERMISSION_REQUEST_CODE);
@@ -305,13 +366,17 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         prefs().edit().putBoolean(PREF_NOTIFICATION_ACCESS_ASKED, true).apply();
+        explainNotificationAccess();
+    }
+
+    /** Says what notification access is for before sending the user to turn it on. */
+    public void explainNotificationAccess() {
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Catch RCS bank messages too")
-                .setMessage("Some banks send RCS chats instead of SMS. Notification access lets Expense Mate "
-                        + "see those. You can change this any time in Settings.")
-                .setPositiveButton("Open settings",
+                .setTitle(R.string.rcs_disclosure_title)
+                .setMessage(R.string.rcs_disclosure_body)
+                .setPositiveButton(R.string.rcs_disclosure_open,
                         (dialog, which) -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
-                .setNegativeButton("Not now", null)
+                .setNegativeButton(R.string.sms_disclosure_decline, null)
                 .show();
     }
 }
