@@ -34,6 +34,32 @@ public class MessagePatternsTest {
         }
     }
 
+    private static Transaction readWithShipped(String body) {
+        return SmsTransactionHandler.extractTransactionDetails(body, "BT-TESTBK-T", DefaultMessagePatterns.all());
+    }
+
+    @Test
+    public void federalBanksNewerUpiDebitIsRead() {
+        Transaction t = readWithShipped("Debited Rs 500.00 from a/c X1608 on 22Nov26 10:23 via UPI to SATHEESH S. "
+                + "Ref 669222995529.Bal Rs 26714.11. Not you?Call 18004251199 -Federal Bank");
+        assertEquals("DEBIT", t.getTransactionType());
+        assertEquals(500.0, t.getAmount(), 0.001);
+        assertEquals("SATHEESH S", t.getReceiverName());
+        assertEquals(5000.0, readWithShipped("Debited Rs 5000.00 from a/c X1608 on 30Nov26 09:40 via UPI to MARSHIDA MAR. "
+                + "Ref 633459862683.Bal Rs 27214.11. Not you?Call 18004251199 -Federal Bank").getAmount(), 0.001);
+    }
+
+    @Test
+    public void fastagChargeIsReadButAnnualPassTripsAreNot() {
+        Transaction t = readWithShipped("Dear Customer, txn. of INR 20 using IDFC FIRST Bank FASTag on KL85A6865 done at "
+                + "Hilite mall kozhikode on 19/11/2026 21:46. Avbl. Bal.: INR 155.00");
+        assertEquals("DEBIT", t.getTransactionType());
+        assertEquals(20.0, t.getAmount(), 0.001);
+        assertEquals("Hilite mall kozhikode", t.getReceiverName());
+        assertNull(readWithShipped("Hi, Vehicle KL85A6865 crossed Nattika Toll Plaza on 02/12/2026 18:39 using Annual Pass. "
+                + "161 trips left. NHAI Helpline no.-1033 - IDFC FIRST Bank"));
+    }
+
     @Test
     public void namedGroupsGiveTheAmountAndMerchant() {
         MessagePattern pattern = new MessagePattern("UK", "DEBIT",

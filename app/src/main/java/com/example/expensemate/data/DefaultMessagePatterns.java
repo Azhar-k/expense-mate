@@ -119,6 +119,13 @@ public final class DefaultMessagePatterns {
                 "ICICI Bank Acc XX\\d+ debited Rs\\.?\\s*(?<amount>\\d+(?:,\\d+)*(?:\\.\\d{2})) "
                         + "on (\\d{2}-[A-Za-z]{3}-\\d{2}) InfoBIL\\*(?:NEFT|INFT)\\*(?<merchant>[A-Z0-9]+)")
                 .setCounterparty("NEFT-{merchant}");
+        add(list, "federal_upi_debit", "Federal Bank UPI debit (newer wording)", "DEBIT",
+                "(?i)Debited Rs\\.? ?(?<amount>\\d+(?:,\\d+)*(?:\\.\\d{1,2})?) from a/c X+\\d+ "
+                        + "on \\d{1,2}[A-Za-z]{3}\\d{2}(?: \\d{1,2}:\\d{2})? via UPI to (?<merchant>.+?)\\. Ref");
+        // Only a charge has an amount; the toll messages for an annual pass carry none and are left alone
+        add(list, "idfc_fastag", "IDFC FASTag charge", "DEBIT",
+                "(?i)txn\\.? of INR (?<amount>\\d+(?:,\\d+)*(?:\\.\\d{1,2})?) using IDFC FIRST Bank FASTag "
+                        + "on [A-Z0-9]+ done at (?<merchant>.+?) on \\d{1,2}/\\d{1,2}/\\d{4}");
         // These stay last: they also match most formats above, and would take the words after
         // the amount as the merchant.
         add(list, "general_debit", "Any debit (fallback)", "DEBIT",

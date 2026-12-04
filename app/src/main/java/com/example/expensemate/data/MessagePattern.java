@@ -1,5 +1,7 @@
 package com.example.expensemate.data;
 
+import android.database.Cursor;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.Entity;
@@ -79,6 +81,33 @@ public class MessagePattern {
                             + "excludeFromSummary, active, sortOrder, builtinKey) VALUES (?, ?, ?, ?, ?, 1, ?, ?)",
                     new Object[] { p.name, p.pattern, p.transactionType, p.counterparty,
                             p.excludeFromSummary ? 1 : 0, p.sortOrder, p.builtinKey });
+        }
+    }
+
+    /**
+     * Adds shipped patterns that came in a later version, just before the catch-all ones so they
+     * get the first look at the messages they are for. Patterns the user moved keep their order.
+     */
+    static void insertBeforeFallbacks(SupportSQLiteDatabase database, String... keys) {
+        long before;
+        try (Cursor cursor = database.query("SELECT MIN(sortOrder) FROM message_patterns "
+                + "WHERE builtinKey IN ('general_debit', 'general_credit')")) {
+            before = cursor.moveToFirst() && !cursor.isNull(0) ? cursor.getLong(0) : -1;
+        }
+        if (before < 0) {
+            try (Cursor cursor = database.query("SELECT COALESCE(MAX(sortOrder), 0) + 10 FROM message_patterns")) {
+                cursor.moveToFirst();
+                before = cursor.getLong(0);
+            }
+        }
+        database.execSQL("UPDATE message_patterns SET sortOrder = sortOrder + ? WHERE sortOrder >= ?",
+                new Object[] { keys.length * 10, before });
+        for (int i = 0; i < keys.length; i++) {
+            MessagePattern p = DefaultMessagePatterns.byKey(keys[i]);
+            database.execSQL("INSERT OR IGNORE INTO message_patterns (name, pattern, transactionType, counterparty, "
+                            + "excludeFromSummary, active, sortOrder, builtinKey) VALUES (?, ?, ?, ?, ?, 1, ?, ?)",
+                    new Object[] { p.name, p.pattern, p.transactionType, p.counterparty,
+                            p.excludeFromSummary ? 1 : 0, before + i * 10, p.builtinKey });
         }
     }
 
