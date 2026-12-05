@@ -1,14 +1,9 @@
 package com.example.expensemate.ui.sms;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,7 +12,6 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.expensemate.MainActivity;
 import com.example.expensemate.R;
-import com.example.expensemate.data.TransactionKeys;
 import com.example.expensemate.databinding.FragmentSmsScanBinding;
 import com.example.expensemate.databinding.ItemScanMessageBinding;
 import com.example.expensemate.ui.activity.TransactionFormSheet;
@@ -25,10 +19,8 @@ import com.example.expensemate.ui.common.Pickers;
 import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.ScanTriage;
-import com.example.expensemate.util.SmsTransactionHandler;
 import com.example.expensemate.viewmodel.TransactionFilter;
 import com.example.expensemate.viewmodel.TransactionViewModel;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -65,7 +57,7 @@ public class SmsScanFragment extends Fragment {
             binding.rangeCustom.setText(format.format(new Date(from)) + " – " + format.format(new Date(to)));
         }));
         binding.btnScan.setOnClickListener(v -> scan());
-        binding.btnPaste.setOnClickListener(v -> showPasteDialog());
+        binding.btnPaste.setOnClickListener(v -> MessagePaste.fromClipboard(requireActivity()));
     }
 
     private void scan() {
@@ -164,68 +156,11 @@ public class SmsScanFragment extends Fragment {
             Ui.styleTag(row.tvAdd, "Add", R.color.primary_container, R.color.on_primary_container);
             row.getRoot().setOnClickListener(v -> {
                 TransactionFormSheet.showAddFromMessage(requireActivity(), ScanTriage.amountIn(message.body),
-                        message.body, message.sender);
+                        message.body, message.sender, message.date);
                 row.tvAdd.setVisibility(View.GONE);
             });
             binding.listUnknown.addView(row.getRoot());
         }
-    }
-
-    private void showPasteDialog() {
-        Context context = requireContext();
-        EditText input = new EditText(context);
-        input.setHint("Paste the message here");
-        input.setMinLines(3);
-        input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
-
-        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard != null && clipboard.hasPrimaryClip() && clipboard.getPrimaryClip().getItemCount() > 0) {
-            ClipData.Item item = clipboard.getPrimaryClip().getItemAt(0);
-            if (item != null && item.getText() != null) {
-                input.setText(item.getText());
-            }
-        }
-
-        FrameLayout container = new FrameLayout(context);
-        int padding = (int) (24 * getResources().getDisplayMetrics().density);
-        container.setPadding(padding, padding / 3, padding, 0);
-        container.addView(input);
-
-        new MaterialAlertDialogBuilder(context)
-                .setTitle("Paste a message")
-                .setView(container)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Add", (dialog, which) -> {
-                    String body = input.getText().toString().trim();
-                    if (!body.isEmpty()) {
-                        processPasted(body);
-                    }
-                })
-                .show();
-    }
-
-    private void processPasted(String body) {
-        showStatus("Reading the message…");
-        executorService.execute(() -> {
-            SmsTransactionHandler.TransactionResult result = SmsTransactionHandler.handleSms(body, "", viewModel.getCapture(),
-                    new Date(), TransactionKeys.SOURCE_PASTE);
-            if (getActivity() == null) {
-                return;
-            }
-            getActivity().runOnUiThread(() -> {
-                if (binding == null) {
-                    return;
-                }
-                if (result.success) {
-                    showStatus("Added to Activity.");
-                } else if ("Duplicate transaction detected".equals(result.reason)) {
-                    showStatus("That message is already recorded.");
-                } else {
-                    binding.tvStatus.setVisibility(View.GONE);
-                    TransactionFormSheet.showAddFromMessage(requireActivity(), ScanTriage.amountIn(body), body, "");
-                }
-            });
-        });
     }
 
     @Override

@@ -139,6 +139,7 @@
     <string name="settings_appearance">Appearance</string>
     <string name="settings_reminders">Reminders</string>
     <string name="settings_remind_me_about_bills">Remind me about bills</string>
+    <string name="settings_offer_copied_messages">Offer to add a bank message I copy</string>
     <string name="settings_google_drive_backup">Google Drive backup</string>
     <string name="settings_back_up_automatically_every_day">Back up automatically every day</string>
     <string name="settings_sign_in_with_google">Sign in with Google</string>
@@ -203,6 +204,11 @@
     <string name="transaction_form_enter_an_amount_above_zero">Enter an amount above zero</string>
     <string name="transaction_form_amount_received">Amount received</string>
     <string name="transaction_form_more_details">More details</string>
+    <string name="transaction_form_paste_message">Paste a message</string>
+    <string name="transaction_form_make_pattern">Make a pattern from it</string>
+    <string name="home_add_copied_message">Add the message you copied?</string>
+    <string name="home_dismiss_copied_message">Not now</string>
+    <string name="pasted_messages_hint">Tap one to check it and add it.</string>
     <string name="transaction_form_paid_to">Paid to</string>
     <string name="transaction_form_note">Note</string>
     <string name="transaction_form_linked_bill">Linked bill</string>

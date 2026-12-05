@@ -40,6 +40,7 @@ import com.example.expensemate.ui.common.AppLock;
 import com.example.expensemate.ui.common.AppTheme;
 import com.example.expensemate.ui.common.TabOrder;
 import com.example.expensemate.ui.patterns.PatternsFragment;
+import com.example.expensemate.ui.sms.MessagePaste;
 import com.example.expensemate.ui.settings.PrivacyPolicy;
 import com.example.expensemate.util.CrashLog;
 import com.example.expensemate.util.CurrencyTotals;
@@ -173,19 +174,26 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // A message shared from another app opens a new pattern with it as the sample
+    // A message shared from another app is read like a pasted one, and checked before it is added
     private boolean openSharedMessage(Intent intent) {
         if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) {
             return false;
         }
         CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        // Handled once, so turning the phone does not read it again
+        intent.setAction(null);
         if (text == null || text.toString().trim().isEmpty()) {
             return false;
         }
-        Bundle args = new Bundle();
-        args.putString(PatternsFragment.ARG_SHARED_TEXT, text.toString());
-        navController.navigate(R.id.navigation_patterns, args);
+        MessagePaste.read(this, text.toString());
         return true;
+    }
+
+    /** Opens a new pattern with this message as its sample. */
+    public void openNewPattern(String sample) {
+        Bundle args = new Bundle();
+        args.putString(PatternsFragment.ARG_SHARED_TEXT, sample);
+        navController.navigate(R.id.navigation_patterns, args);
     }
 
     // From Android 15 the app draws behind the system bars, so it has to leave room for them

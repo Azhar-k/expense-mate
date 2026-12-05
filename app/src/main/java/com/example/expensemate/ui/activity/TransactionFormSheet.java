@@ -28,6 +28,7 @@ import com.example.expensemate.databinding.SheetTransactionFormBinding;
 import com.example.expensemate.ui.common.ExpandedSheet;
 import com.example.expensemate.ui.common.Pickers;
 import com.example.expensemate.ui.common.ReceiptStrip;
+import com.example.expensemate.ui.sms.MessagePaste;
 import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.Bills;
@@ -45,6 +46,7 @@ import com.google.android.material.chip.Chip;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -57,9 +59,18 @@ import java.util.Set;
 public class TransactionFormSheet extends ExpandedSheet {
     private static final String ARG_EDIT_ID = "edit_id";
     private static final String ARG_AMOUNT = "amount";
-    private static final String ARG_NOTE = "note";
     private static final String ARG_MESSAGE = "message";
     private static final String ARG_SENDER = "sender";
+    // What a pattern read from the message, filled in before the person checks and saves it
+    private static final String ARG_READ = "read";
+    private static final String ARG_TYPE = "type";
+    private static final String ARG_FUND = "fund";
+    private static final String ARG_ACCOUNT = "account";
+    private static final String ARG_CATEGORY = "category";
+    private static final String ARG_RECEIVER = "receiver";
+    private static final String ARG_EXCLUDED = "excluded";
+    private static final String ARG_DATE = "date";
+    private static final String ARG_DATE_WRITTEN = "date_written";
     private static final String ARG_PAIR = "pair";
     private static final String ARG_FROM_FUND = "from_fund";
     private static final String ARG_FROM_ACCOUNT = "from_account";
@@ -134,15 +145,57 @@ public class TransactionFormSheet extends ExpandedSheet {
         sheet.show(activity.getSupportFragmentManager(), "transaction_form");
     }
 
-    /** Opens Add with what a scanned message could tell us, keeping the message with the transaction. */
-    public static void showAddFromMessage(FragmentActivity activity, Double amount, String message, String sender) {
+    /**
+     * Opens Add for a message no pattern could read, with the amount it seems to give, keeping the
+     * message with the transaction.
+     *
+     * @param date when the message arrived or says it happened, or null for now
+     */
+    public static void showAddFromMessage(FragmentActivity activity, @Nullable Double amount, String message,
+            @Nullable String sender, @Nullable Date date) {
         Bundle args = new Bundle();
         if (amount != null) {
             args.putDouble(ARG_AMOUNT, amount);
         }
         args.putString(ARG_MESSAGE, message);
-        args.putString(ARG_NOTE, message);
         args.putString(ARG_SENDER, sender);
+        if (date != null) {
+            args.putLong(ARG_DATE, date.getTime());
+            args.putBoolean(ARG_DATE_WRITTEN, true);
+        }
+        show(activity, args);
+    }
+
+    /**
+     * Opens Add filled in with what a pattern read from a message, to be checked before it is saved.
+     *
+     * @param dateWritten whether the message said when it happened; if not, the date is today's
+     */
+    public static void showFromMessage(FragmentActivity activity, Transaction read, boolean dateWritten) {
+        Bundle args = new Bundle();
+        args.putBoolean(ARG_READ, true);
+        args.putDouble(ARG_AMOUNT, read.getAmount());
+        args.putString(ARG_MESSAGE, read.getSmsBody());
+        args.putString(ARG_SENDER, read.getSmsSender());
+        args.putString(ARG_TYPE, read.getTransactionType());
+        if (read.getFundId() != null) {
+            args.putLong(ARG_FUND, read.getFundId());
+        }
+        if (read.getAccountId() != null) {
+            args.putLong(ARG_ACCOUNT, read.getAccountId());
+        }
+        args.putString(ARG_CATEGORY, read.getCategory());
+        args.putString(ARG_RECEIVER, read.getReceiverName());
+        args.putBoolean(ARG_EXCLUDED, read.isExcludedFromSummary());
+        args.putLong(ARG_DATE, read.getDate().getTime());
+        args.putBoolean(ARG_DATE_WRITTEN, dateWritten);
+        show(activity, args);
+    }
+
+    private static void show(FragmentActivity activity, Bundle args) {
+        if (activity.isFinishing() || activity.getSupportFragmentManager().isStateSaved()) {
+            return;
+        }
         TransactionFormSheet sheet = new TransactionFormSheet();
         sheet.setArguments(args);
         sheet.show(activity.getSupportFragmentManager(), "transaction_form");
@@ -195,7 +248,8 @@ public class TransactionFormSheet extends ExpandedSheet {
 
         // Two sheets in one: expense or income, or a move or transfer. An edit is put in the right one once it loads
         showPairChoices(isPairSheet());
-        binding.typeToggle.check(isPairSheet() ? firstPairButton() : R.id.btnExpense);
+        boolean income = getArguments() != null && "CREDIT".equals(getArguments().getString(ARG_TYPE));
+        binding.typeToggle.check(isPairSheet() ? firstPairButton() : income ? R.id.btnIncome : R.id.btnExpense);
         binding.typeToggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (isChecked) {
                 onTypeChanged();
@@ -240,9 +294,13 @@ public class TransactionFormSheet extends ExpandedSheet {
         if (args != null && args.containsKey(ARG_AMOUNT)) {
             binding.etAmount.setText(Money.plain(args.getDouble(ARG_AMOUNT)));
         }
-        if (args != null && args.getString(ARG_NOTE) != null) {
-            binding.etNote.setText(args.getString(ARG_NOTE));
-        }
+        showMessage(args);
+        binding.chipPaste.setVisibility(!isEditing() && !isPairSheet() && !isFromMessage() ? View.VISIBLE : View.GONE);
+        binding.chipPaste.setOnClickListener(v -> {
+            FragmentActivity activity = requireActivity();
+            dismiss();
+            MessagePaste.fromClipboard(activity);
+        });
 
         fundViewModel.getAllFunds().observe(getViewLifecycleOwner(), list -> {
             boolean firstFill = fund.selectedId() == null;
@@ -258,6 +316,9 @@ public class TransactionFormSheet extends ExpandedSheet {
                 }
                 if (args != null && args.containsKey(ARG_FROM_FUND)) {
                     fromFund.select(args.getLong(ARG_FROM_FUND));
+                }
+                if (args != null && args.containsKey(ARG_FUND)) {
+                    fund.select(args.getLong(ARG_FUND));
                 }
             }
             fillAccountsForEdit();
@@ -282,6 +343,9 @@ public class TransactionFormSheet extends ExpandedSheet {
                 }
                 if (args != null && args.containsKey(ARG_FROM_ACCOUNT)) {
                     fromAccount.select(args.getLong(ARG_FROM_ACCOUNT));
+                }
+                if (args != null && args.containsKey(ARG_ACCOUNT)) {
+                    account.select(args.getLong(ARG_ACCOUNT));
                 }
             }
             fillAccountsForEdit();
@@ -322,6 +386,52 @@ public class TransactionFormSheet extends ExpandedSheet {
 
     private boolean isEditing() {
         return getArguments() != null && getArguments().containsKey(ARG_EDIT_ID);
+    }
+
+    /** Opened for a pasted, shared or scanned message, which is kept with the transaction. */
+    private boolean isFromMessage() {
+        return getArguments() != null && getArguments().getString(ARG_MESSAGE) != null;
+    }
+
+    /**
+     * Shows the message above the form, so what was filled in can be checked against it. A message
+     * no pattern reads offers to make one, so the next message like it is read without help.
+     */
+    private void showMessage(@Nullable Bundle args) {
+        if (args == null || !isFromMessage()) {
+            return;
+        }
+        String message = args.getString(ARG_MESSAGE).trim();
+        boolean read = args.getBoolean(ARG_READ);
+        binding.groupMessage.setVisibility(View.VISIBLE);
+        binding.tvMessageTitle.setText(read ? "Read from your message" : "No pattern reads this message");
+        binding.tvMessage.setText(message);
+        binding.tvMessage.setOnClickListener(v -> binding.tvMessage.setMaxLines(
+                binding.tvMessage.getMaxLines() == 3 ? Integer.MAX_VALUE : 3));
+        binding.btnMakePattern.setVisibility(read ? View.GONE : View.VISIBLE);
+        binding.btnMakePattern.setOnClickListener(v -> {
+            if (requireActivity() instanceof com.example.expensemate.MainActivity) {
+                ((com.example.expensemate.MainActivity) requireActivity()).openNewPattern(message);
+            }
+            dismiss();
+        });
+
+        if (args.containsKey(ARG_DATE)) {
+            date.setTimeInMillis(args.getLong(ARG_DATE));
+            binding.chipDate.setText(dateFormat.format(date.getTime()));
+        }
+        if (!args.getBoolean(ARG_DATE_WRITTEN)) {
+            binding.tvMessageHint.setText("The message doesn't say when, so the date is today's. Change it if needed.");
+            binding.tvMessageHint.setVisibility(View.VISIBLE);
+        }
+        if (read) {
+            suggestedCategory = args.getString(ARG_CATEGORY);
+            String receiver = args.getString(ARG_RECEIVER);
+            if (receiver != null && !receiver.isEmpty()) {
+                binding.etReceiver.setText(receiver);
+                binding.chipMore.performClick();
+            }
+        }
     }
 
     private boolean isPairSheet() {
@@ -739,6 +849,14 @@ public class TransactionFormSheet extends ExpandedSheet {
                 row.setDedupKey(TransactionKeys.bodyKey(message));
                 row.setMessageTime(date.getTimeInMillis());
                 row.setSource(TransactionKeys.SOURCE_PASTE);
+                row.setMatchKey(TransactionKeys.matchKey(amount, row.getTransactionType(), row.getReceiverName()));
+                if (args.getBoolean(ARG_EXCLUDED)) {
+                    row.setExcludedFromSummary(true);
+                }
+                // Like a captured message, the row reads as its message until a note says otherwise
+                if (row.getDescription().isEmpty()) {
+                    row.setDescription(message);
+                }
             }
             if (toAttach.isEmpty()) {
                 viewModel.insertTransaction(row);

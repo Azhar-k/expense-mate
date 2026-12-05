@@ -135,6 +135,11 @@ final class RoomTransactionStore implements TransactionStore {
     }
 
     @Override
+    public Long findIdByDedupKey(String dedupKey) {
+        return dao.findIdByDedupKey(dedupKey);
+    }
+
+    @Override
     public int countByMatchKey(String matchKey, long fromTime, long toTime) {
         return dao.countByMatchKey(matchKey, fromTime, toTime);
     }

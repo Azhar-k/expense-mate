@@ -17,4 +17,16 @@ public interface CaptureService {
      * @return true if a row was saved
      */
     boolean recordIfNew(Transaction parsed);
+
+    /**
+     * Fills in a message-derived transaction the way {@link #recordIfNew} would, with a fund,
+     * account, currency and category, but does not save it. Blocks.
+     */
+    void prepare(Transaction parsed);
+
+    /**
+     * The saved row that came from the same message text, at any date, or null. A pasted message
+     * has no time of its own, so only its text can tell it was recorded before. Blocks.
+     */
+    Long findRecorded(String messageBody);
 }

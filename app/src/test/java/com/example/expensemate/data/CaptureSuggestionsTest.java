@@ -138,4 +138,27 @@ public class CaptureSuggestionsTest {
         assertNull(row.getLinkedRecurringPaymentId());
         assertEquals(Long.valueOf(rentId), services.transactions().suggestBill(row).join());
     }
+
+    @Test
+    public void preparedMessageIsFilledInLikeACapturedOneButNotSaved() {
+        chosen("SWIGGY", "Food");
+        int before = database.transactionDao().getAllTransactionsSyncOrderByDateAsc().size();
+
+        nextTime += HOUR;
+        Transaction pasted = new Transaction(100, "Rs 100 spent", new Date(nextTime), "DEBIT", "SWIGGY INSTAMART",
+                "Rs 100 spent", "AX-BANK-S");
+        pasted.setNeedsReview(true);
+        services.capture().prepare(pasted);
+
+        assertEquals("Food", pasted.getCategory());
+        assertEquals(before, database.transactionDao().getAllTransactionsSyncOrderByDateAsc().size());
+    }
+
+    @Test
+    public void aMessageSavedBeforeIsFoundByItsTextAtAnyDate() {
+        Transaction row = captured("SWIGGY", "Rs 100 spent");
+
+        assertEquals(Long.valueOf(row.getId()), services.capture().findRecorded("  " + row.getSmsBody() + "\n"));
+        assertNull(services.capture().findRecorded("Rs 999 spent somewhere else"));
+    }
 }

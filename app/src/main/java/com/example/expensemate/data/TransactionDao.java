@@ -228,6 +228,10 @@ public interface TransactionDao {
                         "AND messageTime BETWEEN :fromTime AND :toTime")
         int countByDedupKey(String dedupKey, long fromTime, long toTime);
 
+        // The newest row saved from this exact message text, at any date
+        @Query("SELECT id FROM transactions WHERE dedupKey = :dedupKey ORDER BY id DESC LIMIT 1")
+        Long findIdByDedupKey(String dedupKey);
+
         @Query("SELECT COUNT(*) FROM transactions WHERE matchKey = :matchKey " +
                         "AND messageTime BETWEEN :fromTime AND :toTime")
         int countByMatchKey(String matchKey, long fromTime, long toTime);

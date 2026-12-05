@@ -37,16 +37,34 @@ final class LocalCaptureService implements CaptureService {
             if (isDuplicate(parsed)) {
                 return false;
             }
-            List<PastTransaction> history = rules.recentHistory();
-            rules.suggestFundAndAccount(parsed, history);
-            rules.fillDefaults(parsed);
-            rules.applyCurrency(parsed);
-            rules.applyDefaultCategory(parsed);
-            rules.applyRememberedCategory(parsed, history);
-            rules.suggestCategory(parsed, history);
+            fillIn(parsed);
             store.insert(parsed);
             return true;
         });
+    }
+
+    @Override
+    public void prepare(Transaction parsed) {
+        unitOfWork.call(() -> {
+            fillIn(parsed);
+            return null;
+        });
+    }
+
+    @Override
+    public Long findRecorded(String messageBody) {
+        String key = TransactionKeys.bodyKey(messageBody);
+        return key == null ? null : store.findIdByDedupKey(key);
+    }
+
+    private void fillIn(Transaction parsed) {
+        List<PastTransaction> history = rules.recentHistory();
+        rules.suggestFundAndAccount(parsed, history);
+        rules.fillDefaults(parsed);
+        rules.applyCurrency(parsed);
+        rules.applyDefaultCategory(parsed);
+        rules.applyRememberedCategory(parsed, history);
+        rules.suggestCategory(parsed, history);
     }
 
     private boolean isDuplicate(Transaction transaction) {

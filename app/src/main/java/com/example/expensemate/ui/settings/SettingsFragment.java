@@ -27,6 +27,7 @@ import androidx.work.WorkManager;
 import com.example.expensemate.BuildConfig;
 import com.example.expensemate.MainActivity;
 import com.example.expensemate.R;
+import com.example.expensemate.ui.sms.CopiedMessages;
 import com.example.expensemate.data.BackupDataLoader;
 import com.example.expensemate.databinding.FragmentSettingsBinding;
 import com.example.expensemate.databinding.ItemSettingsRowBinding;
@@ -150,6 +151,9 @@ public class SettingsFragment extends Fragment {
                 "Drag to move. The top one sits at the left, and Money opens on it.", null);
 
         renderReminders();
+        binding.switchCopiedMessages.setChecked(CopiedMessages.isOn(requireContext()));
+        binding.switchCopiedMessages.setOnCheckedChangeListener((button, checked) ->
+                CopiedMessages.setOn(requireContext(), checked));
         binding.rowReminderDays.getRoot().setOnClickListener(v -> chooseReminderDays());
         renderAppLock();
         configureRow(binding.rowExport, R.drawable.ic_download, getString(R.string.export_title),

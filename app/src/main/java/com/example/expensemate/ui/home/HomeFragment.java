@@ -8,6 +8,7 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -29,6 +30,8 @@ import com.example.expensemate.databinding.ItemBreakdownRowBinding;
 import com.example.expensemate.databinding.ItemComingUpBinding;
 import com.example.expensemate.ui.activity.TransactionFormSheet;
 import com.example.expensemate.ui.bills.BillText;
+import com.example.expensemate.ui.sms.CopiedMessages;
+import com.example.expensemate.ui.sms.MessagePaste;
 import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.Bills;
 import com.example.expensemate.util.Periods;
@@ -53,6 +56,13 @@ public class HomeFragment extends Fragment {
 
     private FragmentHomeBinding binding;
     private TransactionViewModel viewModel;
+    // A bank message copied since the last look, offered on a banner until added or dismissed
+    private String copiedMessage;
+    private final ViewTreeObserver.OnWindowFocusChangeListener focusListener = hasFocus -> {
+        if (hasFocus) {
+            checkCopied();
+        }
+    };
     private List<CategorySum> expenses = new ArrayList<>();
     private List<CategorySum> income = new ArrayList<>();
     private List<RecurringPayment> bills = new ArrayList<>();
@@ -100,6 +110,15 @@ public class HomeFragment extends Fragment {
         }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
 
         binding.fabAdd.setOnClickListener(v -> TransactionFormSheet.showAdd(requireActivity()));
+        binding.bannerCopied.setOnClickListener(v -> {
+            String text = copiedMessage;
+            hideCopied();
+            if (text != null) {
+                MessagePaste.read(requireActivity(), text);
+            }
+        });
+        binding.btnDismissCopied.setOnClickListener(v -> hideCopied());
+        view.getViewTreeObserver().addOnWindowFocusChangeListener(focusListener);
         binding.bannerReview.setOnClickListener(v -> {
             viewModel.showNeedsReview();
             ((MainActivity) requireActivity()).openTab(R.id.navigation_activity);
@@ -158,6 +177,9 @@ public class HomeFragment extends Fragment {
     public void onResume() {
         super.onResume();
         updateMonthControls();
+        if (requireActivity().hasWindowFocus()) {
+            checkCopied();
+        }
     }
 
     private void moveMonth(int months) {
@@ -365,9 +387,32 @@ public class HomeFragment extends Fragment {
         binding.cardComingUp.setVisibility(shown > 0 ? View.VISIBLE : View.GONE);
     }
 
+    /** Offers a bank message copied since the last look; the clipboard is readable only with focus. */
+    private void checkCopied() {
+        if (binding == null || !isResumed()) {
+            return;
+        }
+        CopiedMessages.check(requireContext(), viewModel.getCapture(), text -> {
+            if (binding == null) {
+                return;
+            }
+            copiedMessage = text;
+            binding.tvCopied.setText(text.replaceAll("\\s+", " "));
+            binding.bannerCopied.setVisibility(View.VISIBLE);
+        });
+    }
+
+    private void hideCopied() {
+        copiedMessage = null;
+        binding.bannerCopied.setVisibility(View.GONE);
+    }
+
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        if (binding != null) {
+            binding.getRoot().getViewTreeObserver().removeOnWindowFocusChangeListener(focusListener);
+        }
         menu = null;
         binding = null;
     }

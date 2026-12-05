@@ -192,6 +192,57 @@ public class SmsTransactionHandler {
         }
     }
 
+    /** What a message someone pasted or shared says, before anything is saved. */
+    public static final class MessageRead {
+        public enum Kind {
+            /** A pattern read it; the transaction is filled in, ready to check and save. */
+            READ,
+            /** The same message text is already saved, as {@link #recordedId}. */
+            RECORDED,
+            /** No pattern matched. */
+            NOT_READ
+        }
+
+        public final Kind kind;
+        public final String body;
+        @androidx.annotation.Nullable
+        public final Transaction transaction;
+        @androidx.annotation.Nullable
+        public final Long recordedId;
+        /** When the message says it happened, or null if it does not say. */
+        @androidx.annotation.Nullable
+        public final Date writtenDate;
+
+        MessageRead(Kind kind, String body, Transaction transaction, Long recordedId, Date writtenDate) {
+            this.kind = kind;
+            this.body = body;
+            this.transaction = transaction;
+            this.recordedId = recordedId;
+            this.writtenDate = writtenDate;
+        }
+    }
+
+    /**
+     * Reads a pasted or shared message without saving it, so the person can check it first. Blocks,
+     * so do not call it from the main thread.
+     */
+    public static MessageRead read(String body, String sender, CaptureService capture, Date now, String source) {
+        Long recorded = capture.findRecorded(body);
+        if (recorded != null) {
+            return new MessageRead(MessageRead.Kind.RECORDED, body, null, recorded, null);
+        }
+        Date written = MessageDates.find(body, now);
+        Transaction transaction = extractTransactionDetails(body, sender, capture.patterns());
+        if (transaction == null) {
+            return new MessageRead(MessageRead.Kind.NOT_READ, body, null, null, written);
+        }
+        transaction.setDate(written != null ? written : now);
+        applyKeys(transaction, source);
+        transaction.setDedupKey(TransactionKeys.bodyKey(body));
+        capture.prepare(transaction);
+        return new MessageRead(MessageRead.Kind.READ, body, transaction, null, written);
+    }
+
     /**
      * Saves a Truecaller business chat alert, which only gives the amount and merchant.
      * The alert does not say whether money came in or went out, so it is recorded as a

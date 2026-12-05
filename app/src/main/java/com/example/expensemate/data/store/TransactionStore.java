@@ -72,6 +72,9 @@ public interface TransactionStore {
 
     int countByMatchKey(String matchKey, long fromTime, long toTime);
 
+    /** The newest row saved from this message text, whatever its date, or null. */
+    Long findIdByDedupKey(String dedupKey);
+
     int countByMatchKeyAndSource(String matchKey, String source, long fromTime, long toTime);
 
     /**
