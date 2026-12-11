@@ -77,6 +77,20 @@ public interface TransactionStore {
 
     int countByMatchKeyAndSource(String matchKey, String source, long fromTime, long toTime);
 
+    /** Rows another channel's copy with this message text was folded into, in the time range. */
+    int countByAlsoSeenKey(String dedupKey, long fromTime, long toTime);
+
+    /**
+     * Captured rows of this amount and direction in the time range that no other copy has been folded
+     * into yet, nearest to {@code aroundTime} first. {@code fromEmail} picks rows that came from an
+     * email when true, and rows that came from a message when false.
+     */
+    List<Transaction> findCrossChannelCandidates(String transactionType, long amountCents, long fromTime,
+            long toTime, long aroundTime, boolean fromEmail);
+
+    /** Records that another channel reported this row's payment too, and the copy's message key. */
+    void setAlsoSeen(long id, String source, String dedupKey);
+
     /**
      * Months are local-time ranges, from inclusive and to exclusive. One row per currency, since amounts
      * in different currencies are never added together. A null fund or account means any.

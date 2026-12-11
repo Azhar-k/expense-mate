@@ -240,6 +240,24 @@ public interface TransactionDao {
                         "AND messageTime BETWEEN :fromTime AND :toTime")
         int countByMatchKeyAndSource(String matchKey, String source, long fromTime, long toTime);
 
+        // A message copy that was folded into the row of the same payment from another channel
+        @Query("SELECT COUNT(*) FROM transactions WHERE alsoSeenKey = :dedupKey " +
+                        "AND messageTime BETWEEN :fromTime AND :toTime")
+        int countByAlsoSeenKey(String dedupKey, long fromTime, long toTime);
+
+        // Captured rows of the same amount and direction from the other channel that no copy has been
+        // folded into yet, nearest in time first. Manual rows have no source and never match.
+        @Query("SELECT * FROM transactions WHERE transactionType = :transactionType " +
+                        "AND ROUND(amount * 100) = :amountCents AND alsoSeenVia IS NULL " +
+                        "AND messageTime BETWEEN :fromTime AND :toTime " +
+                        "AND source IS NOT NULL AND (source IN (:emailSources)) = :fromEmail " +
+                        "ORDER BY ABS(messageTime - :aroundTime)")
+        List<Transaction> findCrossChannelCandidates(String transactionType, long amountCents, long fromTime,
+                        long toTime, long aroundTime, List<String> emailSources, boolean fromEmail);
+
+        @Query("UPDATE transactions SET alsoSeenVia = :source, alsoSeenKey = :dedupKey WHERE id = :id")
+        void setAlsoSeen(long id, String source, String dedupKey);
+
         @Query("SELECT * FROM transactions ORDER BY date DESC")
         List<Transaction> getAllTransactionsSyncOrderByDateAsc();
 

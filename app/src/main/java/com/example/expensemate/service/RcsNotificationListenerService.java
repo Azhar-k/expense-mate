@@ -16,8 +16,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * NotificationListenerService that captures RCS Business Messaging transactions which are
- * not available anywhere else. Every transaction goes through the shared duplicate check,
+ * NotificationListenerService that captures bank alerts that reach no SMS inbox: RCS chats and,
+ * once turned on in Settings, Gmail emails.
+ * Every transaction goes through the shared duplicate check,
  * so a notification repeated or reposted later adds nothing.
  *
  * SBI card alerts mostly arrive as Truecaller business chats, which never reach the SMS
@@ -93,7 +94,20 @@ public class RcsNotificationListenerService extends NotificationListenerService 
                 return;
             }
             if (sender != null && body != null && !body.trim().isEmpty()) {
-                executorService.execute(() -> processBody(body, sender, new Date(messageTime)));
+                executorService.execute(() -> processBody(body, sender, new Date(messageTime),
+                        TransactionKeys.SOURCE_NOTIFICATION));
+            }
+            return;
+        }
+
+        // ── Gmail: one notification per email; the title is the sender's name ─────
+        if (packageName.equals(EmailAlerts.GMAIL_PACKAGE) && EmailAlerts.isOn(this)) {
+            String sender = getExtra(extras, Notification.EXTRA_TITLE);
+            String body = EmailAlerts.body(extras.getCharSequence(Notification.EXTRA_TEXT),
+                    extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
+            if (sender != null && body != null && EmailAlerts.looksLikeAlert(body)) {
+                executorService.execute(() -> processBody(body, sender, new Date(messageTime),
+                        TransactionKeys.SOURCE_EMAIL_NOTIFICATION));
             }
         }
     }
@@ -128,10 +142,10 @@ public class RcsNotificationListenerService extends NotificationListenerService 
         Log.d(TAG, "Truecaller RCS: " + result.reason);
     }
 
-    private void processBody(String body, String sender, Date date) {
+    private void processBody(String body, String sender, Date date, String source) {
         if (body == null || body.trim().isEmpty()) return;
         SmsTransactionHandler.TransactionResult result = SmsTransactionHandler.handleSms(
-                body, sender, capture, date, TransactionKeys.SOURCE_NOTIFICATION);
+                body, sender, capture, date, source);
         if (result.success) {
             Log.d(TAG, "✓ Transaction created from full message body");
         } else {

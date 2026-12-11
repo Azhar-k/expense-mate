@@ -184,6 +184,8 @@ public class BackupDataLoader {
                     put(data, "Dedup Key", t.getDedupKey());
                     put(data, "Match Key", t.getMatchKey());
                     put(data, "Message Time", t.getMessageTime());
+                    put(data, "Also Seen Via", t.getAlsoSeenVia());
+                    put(data, "Also Seen Key", t.getAlsoSeenKey());
                     put(data, "Currency", t.getCurrency());
                     data.append("---\n");
                 }
@@ -484,6 +486,12 @@ public class BackupDataLoader {
             transaction.setDedupKey(record.text("Dedup Key"));
             transaction.setMatchKey(record.text("Match Key"));
             transaction.setMessageTime(record.number("Message Time"));
+            transaction.setAlsoSeenVia(record.text("Also Seen Via"));
+            transaction.setAlsoSeenKey(record.text("Also Seen Key"));
+            // Read again from the message rather than saved, so older backups get them too
+            if (TransactionKeys.hasMessageText(transaction.getSmsBody())) {
+                TransactionKeys.fillPaymentKeys(transaction);
+            }
         } else {
             // Only older backups need this; a newer one comes back exactly as it was saved
             Fund everyday = database.fundDao().getDefaultFundSync();

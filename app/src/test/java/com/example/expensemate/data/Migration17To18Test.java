@@ -86,14 +86,15 @@ public class Migration17To18Test {
             assertTrue(transactionColumns.contains("fundId"));
             assertTrue(transactionColumns.contains("accountId"));
             assertFalse(transactionColumns.contains("realAccountId"));
-            assertEquals(22, transactionColumns.size());
+            assertEquals(26, transactionColumns.size()); // 22, and four more for cross-channel matching in 23
             List<String> billColumns = columns(sql, "recurring_payments");
             assertTrue(billColumns.contains("fromFundId"));
             assertTrue(billColumns.contains("toFundId"));
             assertFalse(billColumns.contains("fromAccountId"));
             assertEquals(new HashSet<>(Arrays.asList("index_transactions_dedupKey_messageTime",
                     "index_transactions_matchKey_messageTime", "index_transactions_transferGroupId",
-                    "index_transactions_loanId", "index_transactions_date", "index_transactions_smsHash")),
+                    "index_transactions_loanId", "index_transactions_date", "index_transactions_smsHash",
+                    "index_transactions_messageTime")),
                     indexes(sql, "transactions"));
 
             // Funds keep their ids and details
@@ -235,7 +236,7 @@ public class Migration17To18Test {
 
     private static AppDatabase open(File file) {
         return Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase.class, file.getPath())
-                .addMigrations(AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20, AppDatabase.MIGRATION_20_21, AppDatabase.MIGRATION_21_22)
+                .addMigrations(AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20, AppDatabase.MIGRATION_20_21, AppDatabase.MIGRATION_21_22, AppDatabase.MIGRATION_22_23)
                 .allowMainThreadQueries()
                 .build();
     }

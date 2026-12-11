@@ -18,7 +18,8 @@ import android.util.Log;
         @Index(value = {"transferGroupId"}),
         @Index(value = {"loanId"}),
         @Index(value = {"date"}),
-        @Index(value = {"smsHash"})
+        @Index(value = {"smsHash"}),
+        @Index(value = {"messageTime"})
 })
 public class Transaction {
     @PrimaryKey(autoGenerate = true)
@@ -45,6 +46,10 @@ public class Transaction {
     private String transferGroupId; // Shared by the two sides of a transfer, null otherwise
     private boolean needsReview; // Captured from a message and still waiting for a category
     private Long loanId; // Money lent that this row gave out (a debit) or brought back (a credit)
+    private String refKey; // The reference number the message gives (UPI ref, RRN, UTR), null if none
+    private String cardKey; // Digits of the one masked account or card number the message shows, else null
+    private String alsoSeenVia; // Source of a copy from another channel (an email for an SMS), null if none
+    private String alsoSeenKey; // That copy's dedupKey, so the same copy coming again is recognised
     @NonNull
     @ColumnInfo(defaultValue = Currencies.LEGACY) // Matches the migration
     private String currency = Currencies.LEGACY; // ISO 4217 code of amount: its real account's currency
@@ -262,6 +267,38 @@ public class Transaction {
         this.loanId = loanId;
     }
 
+    public String getRefKey() {
+        return refKey;
+    }
+
+    public void setRefKey(String refKey) {
+        this.refKey = refKey;
+    }
+
+    public String getCardKey() {
+        return cardKey;
+    }
+
+    public void setCardKey(String cardKey) {
+        this.cardKey = cardKey;
+    }
+
+    public String getAlsoSeenVia() {
+        return alsoSeenVia;
+    }
+
+    public void setAlsoSeenVia(String alsoSeenVia) {
+        this.alsoSeenVia = alsoSeenVia;
+    }
+
+    public String getAlsoSeenKey() {
+        return alsoSeenKey;
+    }
+
+    public void setAlsoSeenKey(String alsoSeenKey) {
+        this.alsoSeenKey = alsoSeenKey;
+    }
+
     public boolean isTransfer() {
         return transferGroupId != null;
     }
@@ -291,6 +328,10 @@ public class Transaction {
         copy.needsReview = needsReview;
         copy.loanId = loanId;
         copy.currency = currency;
+        copy.refKey = refKey;
+        copy.cardKey = cardKey;
+        copy.alsoSeenVia = alsoSeenVia;
+        copy.alsoSeenKey = alsoSeenKey;
         return copy;
     }
 

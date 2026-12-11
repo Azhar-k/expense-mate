@@ -8,13 +8,18 @@ import com.example.expensemate.data.PastTransaction;
 import com.example.expensemate.data.SummaryTotals;
 import com.example.expensemate.data.Transaction;
 import com.example.expensemate.data.TransactionDao;
+import com.example.expensemate.data.TransactionKeys;
 import com.example.expensemate.data.store.TransactionStore;
 import com.example.expensemate.domain.TransactionQuery;
 
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
 final class RoomTransactionStore implements TransactionStore {
+    private static final List<String> EMAIL_SOURCES =
+            Collections.singletonList(TransactionKeys.SOURCE_EMAIL_NOTIFICATION);
+
     private final TransactionDao dao;
 
     RoomTransactionStore(TransactionDao dao) {
@@ -147,6 +152,23 @@ final class RoomTransactionStore implements TransactionStore {
     @Override
     public int countByMatchKeyAndSource(String matchKey, String source, long fromTime, long toTime) {
         return dao.countByMatchKeyAndSource(matchKey, source, fromTime, toTime);
+    }
+
+    @Override
+    public int countByAlsoSeenKey(String dedupKey, long fromTime, long toTime) {
+        return dao.countByAlsoSeenKey(dedupKey, fromTime, toTime);
+    }
+
+    @Override
+    public List<Transaction> findCrossChannelCandidates(String transactionType, long amountCents, long fromTime,
+            long toTime, long aroundTime, boolean fromEmail) {
+        return dao.findCrossChannelCandidates(transactionType, amountCents, fromTime, toTime, aroundTime,
+                EMAIL_SOURCES, fromEmail);
+    }
+
+    @Override
+    public void setAlsoSeen(long id, String source, String dedupKey) {
+        dao.setAlsoSeen(id, source, dedupKey);
     }
 
     @Override

@@ -37,6 +37,12 @@ final class LocalCaptureService implements CaptureService {
             if (isDuplicate(parsed)) {
                 return false;
             }
+            Transaction twin = crossChannelTwin(parsed);
+            if (twin != null) {
+                // The other channel's row stands for the payment; this copy only marks it
+                store.setAlsoSeen(twin.getId(), parsed.getSource(), parsed.getDedupKey());
+                return false;
+            }
             fillIn(parsed);
             store.insert(parsed);
             return true;
@@ -81,6 +87,13 @@ final class LocalCaptureService implements CaptureService {
         if (dedupKey != null && store.countByDedupKey(dedupKey, fromTime, toTime) > 0) {
             return true;
         }
+        // The same copy again, after it was folded into the other channel's row. That row keeps
+        // the other channel's time, so the window is as wide as the one that paired them.
+        if (dedupKey != null && store.countByAlsoSeenKey(dedupKey,
+                transaction.getMessageTime() - TransactionKeys.CROSS_CHANNEL_WINDOW_MS - TransactionKeys.DUPLICATE_WINDOW_MS,
+                transaction.getMessageTime() + TransactionKeys.CROSS_CHANNEL_WINDOW_MS + TransactionKeys.DUPLICATE_WINDOW_MS) > 0) {
+            return true;
+        }
         // Keeps recognising older rows whose date was edited after they were saved.
         String smsHash = transaction.getSmsHash();
         if (smsHash != null && store.countBySmsHash(smsHash) > 0) {
@@ -90,5 +103,47 @@ final class LocalCaptureService implements CaptureService {
         // alert for the same payment counts here.
         return matchKey != null && store.countByMatchKeyAndSource(matchKey,
                 TransactionKeys.SOURCE_TRUECALLER, fromTime, toTime) > 0;
+    }
+
+    /**
+     * The row another channel saved for this same payment, such as the SMS for a bank's email, or
+     * null. Only rows from the other channel count, and each one pairs with a single copy, so two
+     * real payments of the same amount stay two rows. What decides, strongest first:
+     * <ol>
+     *   <li>both give a reference number: it must be the same, within a few days;</li>
+     *   <li>both show a masked account or card number: it must be the same, within hours;</li>
+     *   <li>otherwise the merchant must read the same, within hours.</li>
+     * </ol>
+     */
+    private Transaction crossChannelTwin(Transaction parsed) {
+        Long time = parsed.getMessageTime();
+        if (time == null || parsed.getTransactionType() == null || parsed.getSource() == null) {
+            return null;
+        }
+        boolean fromEmail = TransactionKeys.isEmail(parsed.getSource());
+        List<Transaction> candidates = store.findCrossChannelCandidates(parsed.getTransactionType(),
+                Math.round(parsed.getAmount() * 100), time - TransactionKeys.REFERENCE_WINDOW_MS,
+                time + TransactionKeys.REFERENCE_WINDOW_MS, time, !fromEmail);
+        for (Transaction candidate : candidates) {
+            if (parsed.getRefKey() != null && candidate.getRefKey() != null) {
+                if (parsed.getRefKey().equals(candidate.getRefKey())) {
+                    return candidate;
+                }
+                continue;
+            }
+            if (Math.abs(candidate.getMessageTime() - time) > TransactionKeys.CROSS_CHANNEL_WINDOW_MS) {
+                continue;
+            }
+            if (parsed.getCardKey() != null && candidate.getCardKey() != null) {
+                if (TransactionKeys.sameCard(parsed.getCardKey(), candidate.getCardKey())) {
+                    return candidate;
+                }
+                continue;
+            }
+            if (parsed.getMatchKey() != null && parsed.getMatchKey().equals(candidate.getMatchKey())) {
+                return candidate;
+            }
+        }
+        return null;
     }
 }

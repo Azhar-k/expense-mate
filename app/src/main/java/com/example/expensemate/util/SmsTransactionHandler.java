@@ -278,5 +278,6 @@ public class SmsTransactionHandler {
         transaction.setMessageTime(transaction.getDate().getTime());
         transaction.setMatchKey(TransactionKeys.matchKey(transaction.getAmount(),
                 transaction.getTransactionType(), transaction.getReceiverName()));
+        TransactionKeys.fillPaymentKeys(transaction);
     }
 }
