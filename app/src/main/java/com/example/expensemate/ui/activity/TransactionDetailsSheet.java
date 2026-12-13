@@ -56,6 +56,7 @@ import java.util.Set;
 /** Everything about one transaction, and every action on it, in one place. */
 public class TransactionDetailsSheet extends ExpandedSheet {
     private static final String ARG_ID = "id";
+    private static final String STATE_EDITED = "edited";
 
     private SheetTransactionDetailsBinding binding;
     private TransactionViewModel viewModel;
@@ -77,6 +78,7 @@ public class TransactionDetailsSheet extends ExpandedSheet {
     private AuditText auditText;
     private List<AuditEntry> history = new ArrayList<>();
     private boolean historyOpen;
+    private boolean edited;
 
     public static void show(FragmentActivity activity, long transactionId) {
         Bundle args = new Bundle();
@@ -111,13 +113,17 @@ public class TransactionDetailsSheet extends ExpandedSheet {
             dismiss();
             Ui.deleteWithUndo(activity, viewModel, toDelete);
         });
-        binding.switchCount.setOnClickListener(v -> viewModel.setExcludedFromSummary(transaction.getId(),
-                !binding.switchCount.isChecked()));
+        binding.btnOk.setOnClickListener(v -> dismiss());
+        if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_EDITED)) {
+            markEdited();
+        }
+        binding.switchCount.setOnClickListener(v -> edit(() -> viewModel.setExcludedFromSummary(transaction.getId(),
+                !binding.switchCount.isChecked())));
 
         Context app = requireContext().getApplicationContext();
         appContext = app;
-        receipts.bind(binding.receipts, receipt -> Receipts.background(
-                () -> Receipts.remove(app, AppServices.get(app).receipts(), receipt)));
+        receipts.bind(binding.receipts, receipt -> edit(() -> Receipts.background(
+                () -> Receipts.remove(app, AppServices.get(app).receipts(), receipt))));
         receipts.setVisible(false); // Until the row is known not to be a transfer
         AppServices.get(app).receipts().forTransaction(requireArguments().getLong(ARG_ID))
                 .observe(getViewLifecycleOwner(), receipts::show);
@@ -326,7 +332,7 @@ public class TransactionDetailsSheet extends ExpandedSheet {
                 dismiss();
                 LoanDetailsSheet.show(activity, linked.loan.getId());
             });
-            binding.btnLoanUnlink.setOnClickListener(v -> loanViewModel.unlink(transaction.getId()));
+            binding.btnLoanUnlink.setOnClickListener(v -> edit(() -> loanViewModel.unlink(transaction.getId())));
         } else if (credit) {
             binding.tvLoan.setText("Did someone pay you back?");
             binding.btnLoan.setText("Mark as a return");
@@ -386,7 +392,7 @@ public class TransactionDetailsSheet extends ExpandedSheet {
             chip.setCheckable(true);
             chip.setCheckedIconVisible(false);
             chip.setChecked(!transaction.isNeedsReview() && name.equals(transaction.getCategory()));
-            chip.setOnClickListener(v -> viewModel.setCategory(transaction, name));
+            chip.setOnClickListener(v -> edit(() -> viewModel.setCategory(transaction, name)));
             binding.chipsCategory.addView(chip);
         }
     }
@@ -430,15 +436,35 @@ public class TransactionDetailsSheet extends ExpandedSheet {
         chip.setCheckable(true);
         chip.setCheckedIconVisible(false);
         chip.setChecked(checked);
-        chip.setOnClickListener(v -> onPick.run());
+        chip.setOnClickListener(v -> edit(onPick));
         group.addView(chip);
     }
 
     // Can arrive after the sheet has closed, so it needs nothing from the view
     private void attachReceipt(Receipt receipt) {
+        if (binding != null) {
+            markEdited();
+        }
         Context app = appContext;
         long id = requireArguments().getLong(ARG_ID);
         Receipts.background(() -> Receipts.attach(AppServices.get(app).receipts(), id, List.of(receipt)));
+    }
+
+    /** Every change in the sheet saves at once; the first one also offers OK to close it. */
+    private void edit(Runnable change) {
+        change.run();
+        markEdited();
+    }
+
+    private void markEdited() {
+        edited = true;
+        binding.btnOk.setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_EDITED, edited);
     }
 
     @Override

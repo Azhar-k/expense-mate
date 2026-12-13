@@ -261,6 +261,17 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/transaction_details_edit" />
+
+            <!-- Changes here save as they are made; once one is, OK closes the sheet -->
+            <Button
+                android:id="@+id/btnOk"
+                style="@style/Widget.ExpenseMate.Primary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/transaction_details_ok"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

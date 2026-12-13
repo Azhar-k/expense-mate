@@ -200,6 +200,7 @@
     <string name="transaction_details_count_in_summary">Count in summary</string>
     <string name="transaction_details_delete">Delete</string>
     <string name="transaction_details_edit">Edit</string>
+    <string name="transaction_details_ok">OK</string>
     <string name="transaction_form_expense">Expense</string>
     <string name="transaction_form_income">Income</string>
     <string name="transaction_form_move">Move</string>
