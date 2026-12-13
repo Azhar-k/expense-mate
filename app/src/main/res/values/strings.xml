@@ -180,7 +180,9 @@
     <string name="filters_max_amount">Max amount</string>
     <string name="filters_currency">Currency</string>
     <string name="filters_linked_bill">Linked bill</string>
-    <string name="filters_only_items_not_counted_in">Only items not counted in summary</string>
+    <string name="filters_counted_in_summary">Counted in summary</string>
+    <string name="filters_counted">Counted</string>
+    <string name="filters_not_counted">Not counted</string>
     <string name="filters_clear">Clear</string>
     <string name="filters_apply">Apply</string>
     <string name="form_delete">Delete</string>

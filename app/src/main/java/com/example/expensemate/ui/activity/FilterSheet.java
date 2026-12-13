@@ -64,7 +64,8 @@ public class FilterSheet extends ExpandedSheet {
         if (current.maxAmount != null) {
             binding.etMaxAmount.setText(Money.plain(current.maxAmount));
         }
-        binding.switchExcluded.setChecked(Boolean.TRUE.equals(current.excluded));
+        binding.chipsCounted.check(current.excluded == null ? R.id.countedAll
+                : current.excluded ? R.id.notCountedOnly : R.id.countedOnly);
         binding.etBill.setText(ANY_BILL, false);
 
         binding.etCurrency.setText(current.currency != null ? current.currency : ANY_CURRENCY, false);
@@ -129,7 +130,9 @@ public class FilterSheet extends ExpandedSheet {
         updated.currency = ANY_CURRENCY.equals(currency) ? null : Currencies.normalize(currency);
         updated.receiver = blankToNull(binding.etReceiver.getText().toString());
         updated.description = blankToNull(binding.etDescription.getText().toString());
-        updated.excluded = binding.switchExcluded.isChecked() ? Boolean.TRUE : null;
+        int counted = binding.chipsCounted.getCheckedChipId();
+        updated.excluded = counted == R.id.notCountedOnly ? Boolean.TRUE
+                : counted == R.id.countedOnly ? Boolean.FALSE : null;
 
         int type = binding.chipsType.getCheckedChipId();
         if (type == R.id.typeMove) {

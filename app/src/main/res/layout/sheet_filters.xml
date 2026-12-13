@@ -161,25 +161,42 @@
                 android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <LinearLayout
+        <!-- Whether a row counts in income, spending and budgets -->
+        <TextView
+            style="@style/Text.ExpenseMate.Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_marginTop="12dp"
+            android:text="@string/filters_counted_in_summary" />
 
-            <TextView
-                style="@style/Text.ExpenseMate.Body"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/filters_only_items_not_counted_in" />
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipsCounted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleSelection="true">
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchExcluded"
+            <com.google.android.material.chip.Chip
+                android:id="@+id/countedAll"
+                style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
+                android:layout_height="wrap_content"
+                android:text="@string/filters_all" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/countedOnly"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filters_counted" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/notCountedOnly"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filters_not_counted" />
+        </com.google.android.material.chip.ChipGroup>
 
         <LinearLayout
             android:layout_width="match_parent"
