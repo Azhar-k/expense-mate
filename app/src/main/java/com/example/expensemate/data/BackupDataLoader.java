@@ -8,9 +8,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.expensemate.service.GoogleDriveService;
 import com.example.expensemate.service.BackupScheduler;
+import com.example.expensemate.data.store.Origin;
 import com.example.expensemate.util.Currencies;
 import com.example.expensemate.util.Periods;
 import com.example.expensemate.util.Receipts;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -69,6 +73,8 @@ public class BackupDataLoader {
     private static final String[] TABLES = {
             "transactions", "categories", "recurring_payments", "funds", "accounts", "counterparty_categories",
             "loans", "message_patterns", "budgets", "budget_categories", "bill_payments", "receipts" };
+
+    static final String RESTORED = "part of a restore, which records one entry for the whole backup";
 
     // How older backups marked the rows of the accounts file that were accounts; the rest were funds
     private static final String OLD_ACCOUNT_TYPE = "REAL";
@@ -453,6 +459,7 @@ public class BackupDataLoader {
         }
     }
 
+    @AuditExempt(RESTORED)
     private void processTransaction(Record record) throws ParseException {
         Transaction transaction = new Transaction();
         if (record.has("ID")) {
@@ -517,6 +524,7 @@ public class BackupDataLoader {
         database.transactionDao().insertTransaction(transaction);
     }
 
+    @AuditExempt(RESTORED)
     private void processCategory(Record record) {
         String name = record.text("Name");
         String type = record.text("Type");
@@ -533,6 +541,7 @@ public class BackupDataLoader {
         database.categoryDao().insertIfMissing(category);
     }
 
+    @AuditExempt(RESTORED)
     private void processRecurringPayment(Record record) throws ParseException {
         String name = record.text("Name");
         if (name == null || name.trim().isEmpty()) {
@@ -553,6 +562,7 @@ public class BackupDataLoader {
         database.recurringPaymentDao().insert(payment);
     }
 
+    @AuditExempt(RESTORED)
     private void processReceipt(Record record) {
         Long transactionId = record.number("Transaction ID");
         String file = record.text("File");
@@ -572,6 +582,7 @@ public class BackupDataLoader {
         database.receiptDao().insert(receipt);
     }
 
+    @AuditExempt(RESTORED)
     private void processBillPayment(Record record) throws ParseException {
         Long billId = record.number("Bill ID");
         int period = record.integer("Period", 0);
@@ -597,6 +608,7 @@ public class BackupDataLoader {
         insertFund(record, new Fund(name, record.text("Description")));
     }
 
+    @AuditExempt(RESTORED)
     private void processAccount(Record record) throws ParseException {
         String name = record.text("Name");
         if (name == null || name.isEmpty()) {
@@ -642,6 +654,7 @@ public class BackupDataLoader {
         insertFund(record, new Fund(name, description));
     }
 
+    @AuditExempt(RESTORED)
     private void insertFund(Record record, Fund fund) throws ParseException {
         fund.setDefault(record.flag("Is Default"));
         fund.setSortOrder(record.integer("Sort Order", 0));
@@ -661,6 +674,7 @@ public class BackupDataLoader {
     }
 
     // The original id keeps returns pointing at the right loan
+    @AuditExempt(RESTORED)
     private void processLoan(Record record) throws ParseException {
         String person = record.text("Person");
         if (person == null || person.trim().isEmpty()) {
@@ -692,6 +706,7 @@ public class BackupDataLoader {
         return code != null ? code : Currencies.LEGACY;
     }
 
+    @AuditExempt(RESTORED)
     private void processCounterpartyCategory(Record record) {
         String counterparty = record.text("Counterparty");
         String type = record.text("Transaction Type");
@@ -719,6 +734,7 @@ public class BackupDataLoader {
     }
 
     // Categories are one per line, the way transactions name them
+    @AuditExempt(RESTORED)
     private void processBudget(Record record) {
         String name = record.text("Name");
         if (name == null || name.trim().isEmpty()) {
@@ -743,6 +759,7 @@ public class BackupDataLoader {
         }
     }
 
+    @AuditExempt(RESTORED)
     private void processPattern(Record record) {
         String name = record.text("Name");
         String regex = record.text("Pattern");
@@ -765,10 +782,11 @@ public class BackupDataLoader {
 
     /**
      * Replaces everything on the phone with the given files, keyed by section. It is one
-     * database transaction, so if anything fails the phone keeps the data it had.
+     * database transaction, so if anything fails the phone keeps the data it had. The audit log gets one
+     * entry with each table's row count, not a delete and an insert for every row; the log itself is kept.
      */
     void restore(Map<String, File> files) {
-        database.runInTransaction(() -> {
+        database.audit().quietly(Origin.RESTORE, AuditEntry.ALL_TABLES, AuditEntry.RESTORE, () -> {
             SupportSQLiteDatabase db = database.getOpenHelper().getWritableDatabase();
             for (String table : TABLES) {
                 db.execSQL("DELETE FROM " + table);
@@ -786,7 +804,21 @@ public class BackupDataLoader {
                 }
             }
             finishRestore(database, !restoredMappings, !restoredPatterns);
-        });
+        }, this::rowCounts);
+    }
+
+    /** How many rows each restored table holds, for the restore's audit entry. */
+    private JSONObject rowCounts() {
+        JSONObject counts = new JSONObject();
+        SupportSQLiteDatabase db = database.getOpenHelper().getReadableDatabase();
+        for (String table : TABLES) {
+            try (Cursor cursor = db.query("SELECT COUNT(*) FROM " + table)) {
+                counts.put(table, cursor.moveToFirst() ? cursor.getLong(0) : 0);
+            } catch (JSONException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return counts;
     }
 
     /** Fills in what an older backup does not carry. */
@@ -930,7 +962,8 @@ public class BackupDataLoader {
      * After it, only the newest {@value GoogleDriveService#KEEP_BACKUPS} backups are kept. Blocks,
      * so call it off the main thread; returns what to tell the user.
      */
-    public static String backUp(Context context, AppDatabase database) throws IOException {
+    public static String backUp(Context context) throws IOException {
+        AppDatabase database = AppDatabase.getDatabase(context);
         synchronized (DRIVE_LOCK) {
             GoogleDriveService driveService = GoogleDriveService.connect(context);
             File zip = new File(context.getCacheDir(), GoogleDriveService.BACKUP_ZIP);

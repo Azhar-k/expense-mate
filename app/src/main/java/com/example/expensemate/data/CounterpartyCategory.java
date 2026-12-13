@@ -64,6 +64,7 @@ public class CounterpartyCategory {
         rebuild(database, "t.category <> 'Default'");
     }
 
+    @AuditExempt(AuditExempt.UPKEEP)
     private static void rebuild(SupportSQLiteDatabase database, String notDefault) {
         database.execSQL("DELETE FROM counterparty_categories");
         String sql = "SELECT t.receiverName, t.transactionType, c.id FROM transactions t JOIN categories c "

@@ -12,6 +12,9 @@ import java.util.concurrent.CompletableFuture;
 public interface AccountService {
     LiveData<List<Account>> accounts();
 
+    /** Blocks. */
+    List<Account> findAll();
+
     LiveData<Account> defaultAccount();
 
     /** One per account, keyed by account id. */

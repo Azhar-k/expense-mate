@@ -29,6 +29,11 @@ final class LocalAccountService implements AccountService {
     }
 
     @Override
+    public List<Account> findAll() {
+        return store.findAll();
+    }
+
+    @Override
     public LiveData<Account> defaultAccount() {
         return store.observeDefault();
     }

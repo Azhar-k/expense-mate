@@ -90,6 +90,7 @@ public class BillPayment {
      * linked to a bill pays the month it happened in, and a bill still ticked was paid in the month
      * it was ticked. A bill without a start month is owed from {@code current}.
      */
+    @AuditExempt(AuditExempt.UPKEEP)
     static void backfill(SupportSQLiteDatabase db, int current) {
         String period = "CAST(strftime('%Y%m', DATE / 1000, 'unixepoch', 'localtime') AS INTEGER)";
         db.execSQL("INSERT OR IGNORE INTO bill_payments (billId, period, paidOn, amount, currency, transactionId, "

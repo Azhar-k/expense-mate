@@ -166,7 +166,7 @@ public class ReceiptsTest {
         File newStray = new File(receiptsDir, UUID.randomUUID() + ".jpg");
         Files.write(newStray.toPath(), "new".getBytes(StandardCharsets.UTF_8));
 
-        Receipts.cleanUp(context, source);
+        Receipts.cleanUp(context, TestServices.over(source).receipts());
 
         assertEquals(Collections.singletonList(kept.getFileName()), source.receiptDao().getAllFileNamesSync());
         assertTrue(Receipts.file(context, kept).exists());
@@ -183,7 +183,7 @@ public class ReceiptsTest {
         db.close();
 
         AppDatabase database = Room.databaseBuilder(context, AppDatabase.class, file.getPath())
-                .addMigrations(AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20, AppDatabase.MIGRATION_20_21, AppDatabase.MIGRATION_21_22, AppDatabase.MIGRATION_22_23, AppDatabase.MIGRATION_23_24)
+                .addMigrations(AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20, AppDatabase.MIGRATION_20_21, AppDatabase.MIGRATION_21_22, AppDatabase.MIGRATION_22_23, AppDatabase.MIGRATION_23_24, AppDatabase.MIGRATION_24_25)
                 .allowMainThreadQueries()
                 .build();
         try {

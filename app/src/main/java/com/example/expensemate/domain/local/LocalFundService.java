@@ -31,6 +31,11 @@ final class LocalFundService implements FundService {
     }
 
     @Override
+    public List<Fund> findAll() {
+        return store.findAll();
+    }
+
+    @Override
     public LiveData<Fund> defaultFund() {
         return store.observeDefault();
     }

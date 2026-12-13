@@ -290,6 +290,10 @@
                     layout="@layout/item_settings_row" />
 
                 <include
+                    android:id="@+id/rowAuditLog"
+                    layout="@layout/item_settings_row" />
+
+                <include
                     android:id="@+id/rowPrivacyPolicy"
                     layout="@layout/item_settings_row" />
 

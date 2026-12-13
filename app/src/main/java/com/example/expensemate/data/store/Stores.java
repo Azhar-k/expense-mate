@@ -20,5 +20,9 @@ public interface Stores {
 
     BudgetStore budgets();
 
+    ReceiptStore receipts();
+
+    AuditStore audit();
+
     UnitOfWork unitOfWork();
 }

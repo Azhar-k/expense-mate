@@ -13,7 +13,8 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.expensemate.R;
 import com.example.expensemate.data.Account;
-import com.example.expensemate.data.AppDatabase;
+import com.example.expensemate.data.AuditEntry;
+import com.example.expensemate.AppServices;
 import com.example.expensemate.data.Receipt;
 import com.example.expensemate.data.Category;
 import com.example.expensemate.data.Fund;
@@ -21,7 +22,9 @@ import com.example.expensemate.data.LoanSummary;
 import com.example.expensemate.data.RecurringPayment;
 import com.example.expensemate.data.Transaction;
 import com.example.expensemate.data.Transfers;
+import com.example.expensemate.databinding.ItemAuditEntryBinding;
 import com.example.expensemate.databinding.SheetTransactionDetailsBinding;
+import com.example.expensemate.ui.audit.AuditText;
 import com.example.expensemate.ui.common.ExpandedSheet;
 import com.example.expensemate.ui.common.ReceiptStrip;
 import com.example.expensemate.ui.common.TransactionText;
@@ -71,6 +74,9 @@ public class TransactionDetailsSheet extends ExpandedSheet {
     // Saved as soon as it is picked: the sheet has no Save button
     private final ReceiptStrip receipts = new ReceiptStrip(this, this::attachReceipt);
     private Context appContext;
+    private AuditText auditText;
+    private List<AuditEntry> history = new ArrayList<>();
+    private boolean historyOpen;
 
     public static void show(FragmentActivity activity, long transactionId) {
         Bundle args = new Bundle();
@@ -111,10 +117,20 @@ public class TransactionDetailsSheet extends ExpandedSheet {
         Context app = requireContext().getApplicationContext();
         appContext = app;
         receipts.bind(binding.receipts, receipt -> Receipts.background(
-                () -> Receipts.remove(app, AppDatabase.getDatabase(app), receipt)));
+                () -> Receipts.remove(app, AppServices.get(app).receipts(), receipt)));
         receipts.setVisible(false); // Until the row is known not to be a transfer
-        AppDatabase.getDatabase(app).receiptDao().observeFor(requireArguments().getLong(ARG_ID))
+        AppServices.get(app).receipts().forTransaction(requireArguments().getLong(ARG_ID))
                 .observe(getViewLifecycleOwner(), receipts::show);
+        auditText = new AuditText(app);
+        binding.tvHistory.setOnClickListener(v -> {
+            historyOpen = !historyOpen;
+            renderHistory();
+        });
+        AppServices.get(app).audit().transactionHistory(requireArguments().getLong(ARG_ID))
+                .observe(getViewLifecycleOwner(), list -> {
+                    history = list;
+                    renderHistory();
+                });
 
         provider.get(AccountViewModel.class).getAllAccounts().observe(getViewLifecycleOwner(), accounts -> {
             Map<Long, String> names = new HashMap<>();
@@ -162,6 +178,47 @@ public class TransactionDetailsSheet extends ExpandedSheet {
             }
             render();
         });
+    }
+
+    /** Closed, it only counts the changes; open, it lists them oldest first, each with when and who. */
+    private void renderHistory() {
+        if (binding == null) {
+            return;
+        }
+        int count = history.size();
+        binding.tvHistory.setText(count == 0 ? getString(R.string.audit_history)
+                : count == 1 ? getString(R.string.audit_history_one) : getString(R.string.audit_history_count, count));
+        binding.historyList.removeAllViews();
+        binding.historyList.setVisibility(historyOpen ? View.VISIBLE : View.GONE);
+        if (!historyOpen) {
+            return;
+        }
+        if (history.isEmpty()) {
+            addHistoryRow(null, getString(R.string.audit_history_none));
+            return;
+        }
+        boolean deleted = false;
+        for (int i = history.size() - 1; i >= 0; i--) {
+            AuditEntry entry = history.get(i);
+            boolean own = !"receipts".equals(entry.getTableName());
+            String title = auditText.inTransaction(entry, own && deleted) + " \u00b7 "
+                    + auditText.origin(entry.getOrigin());
+            if (own) {
+                deleted = AuditEntry.DELETE.equals(entry.getAction());
+            }
+            List<String> lines = new ArrayList<>();
+            lines.add(auditText.when(entry.getAt()));
+            lines.addAll(auditText.details(entry));
+            addHistoryRow(title, android.text.TextUtils.join("\n", lines));
+        }
+    }
+
+    private void addHistoryRow(@Nullable String title, String details) {
+        ItemAuditEntryBinding row = ItemAuditEntryBinding.inflate(getLayoutInflater(), binding.historyList, false);
+        row.tvTitle.setVisibility(title == null ? View.GONE : View.VISIBLE);
+        row.tvTitle.setText(title);
+        row.tvDetails.setText(details);
+        binding.historyList.addView(row.getRoot());
     }
 
     private void render() {
@@ -381,7 +438,7 @@ public class TransactionDetailsSheet extends ExpandedSheet {
     private void attachReceipt(Receipt receipt) {
         Context app = appContext;
         long id = requireArguments().getLong(ARG_ID);
-        Receipts.background(() -> Receipts.attach(AppDatabase.getDatabase(app), id, List.of(receipt)));
+        Receipts.background(() -> Receipts.attach(AppServices.get(app).receipts(), id, List.of(receipt)));
     }
 
     @Override

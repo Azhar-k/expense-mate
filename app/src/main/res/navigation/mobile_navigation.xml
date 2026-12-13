@@ -64,6 +64,11 @@
     </fragment>
 
     <fragment
+        android:id="@+id/navigation_audit_log"
+        android:name="com.example.expensemate.ui.audit.AuditLogFragment"
+        android:label="@string/audit_log_title" />
+
+    <fragment
         android:id="@+id/navigation_categories"
         android:name="com.example.expensemate.ui.categories.CategoriesFragment"
         android:label="@string/mobile_navigation_categories" />

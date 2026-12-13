@@ -29,6 +29,7 @@ public class Fund {
     private Date targetDate; // When it should reach the target; optional
 
     /** Gives funds a default, and that default to any transaction without a fund. */
+    @AuditExempt(AuditExempt.UPKEEP)
     public static void ensureDefault(SupportSQLiteDatabase database) {
         database.execSQL("INSERT INTO funds (name, description, isDefault, sortOrder) "
                 + "SELECT ?, '', 0, 0 WHERE NOT EXISTS (SELECT 1 FROM funds)", new Object[] { DEFAULT_NAME });

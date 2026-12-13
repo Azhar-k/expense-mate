@@ -8,7 +8,6 @@ import androidx.work.Data;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
-import com.example.expensemate.data.AppDatabase;
 import com.example.expensemate.data.BackupDataLoader;
 
 /** One Google Drive backup, started by the daily schedule or by Back up now. */
@@ -30,7 +29,7 @@ public class BackupWorker extends Worker {
         Context context = getApplicationContext();
         boolean manual = getInputData().getBoolean(KEY_MANUAL, false);
         try {
-            String message = BackupDataLoader.backUp(context, AppDatabase.getDatabase(context));
+            String message = BackupDataLoader.backUp(context);
             Log.i(TAG, (manual ? "Manual" : "Scheduled") + " backup: " + message);
             return Result.success(message(message));
         } catch (DriveAuth.NeedsConsentException e) {

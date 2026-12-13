@@ -17,9 +17,10 @@ import java.util.Date;
 import java.util.List;
 
 import androidx.annotation.NonNull;
+import com.example.expensemate.data.room.AuditTrail;
 import com.example.expensemate.util.Currencies;
 
-@Database(entities = {Transaction.class, Category.class, RecurringPayment.class, Account.class, CounterpartyCategory.class, Loan.class, MessagePattern.class, Budget.class, BudgetCategory.class, Fund.class, BillPayment.class, Receipt.class}, version = 24, exportSchema = false)
+@Database(entities = {Transaction.class, Category.class, RecurringPayment.class, Account.class, CounterpartyCategory.class, Loan.class, MessagePattern.class, Budget.class, BudgetCategory.class, Fund.class, BillPayment.class, Receipt.class, AuditEntry.class}, version = 25, exportSchema = false)
 @TypeConverters(Converters.class)
 public abstract class AppDatabase extends RoomDatabase {
     private static volatile AppDatabase INSTANCE;
@@ -432,6 +433,15 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_24_25 = new Migration(24, 25) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL(AuditEntry.CREATE_TABLE);
+            database.execSQL(AuditEntry.CREATE_INDEX_AT);
+            database.execSQL(AuditEntry.CREATE_INDEX_ROW);
+        }
+    };
+
     private static final long REVIEW_BACKFILL_MS = 30L * 24 * 60 * 60 * 1000;
 
     public abstract TransactionDao transactionDao();
@@ -443,6 +453,21 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract BudgetDao budgetDao();
     public abstract FundDao fundDao();
     public abstract ReceiptDao receiptDao();
+    public abstract AuditDao auditDao();
+
+    private volatile AuditTrail audit;
+
+    /** Where every write records what it changed. One per database, so batches are shared by all writers. */
+    public AuditTrail audit() {
+        if (audit == null) {
+            synchronized (this) {
+                if (audit == null) {
+                    audit = new AuditTrail(this);
+                }
+            }
+        }
+        return audit;
+    }
 
     private static void insertDefaultCategories(CategoryDao categoryDao) {
         // Insert default expense categories
@@ -464,12 +489,14 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     }
 
+    @AuditExempt("a new install's starting data, before anyone has changed anything")
     private static void insertDefaultCategory(CategoryDao categoryDao, String name, String type) {
         Category category = new Category(name, type);
         category.setDefault("Default".equals(name));
         categoryDao.insertCategory(category);
     }
 
+    @AuditExempt("a new install's starting data, before anyone has changed anything")
     private static void insertDefaultFundAndAccount(AppDatabase database) {
         Fund everyday = new Fund(Fund.DEFAULT_NAME, "Day-to-day money; budgets track spending from it");
         everyday.setDefault(true);
@@ -487,7 +514,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                             AppDatabase.class, "expense_mate_database")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25)
                             .addCallback(new RoomDatabase.Callback() {
                                 @Override
                                 public void onCreate(@NonNull SupportSQLiteDatabase db) {

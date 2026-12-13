@@ -23,8 +23,8 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
 
-import com.example.expensemate.data.AppDatabase;
 import com.example.expensemate.data.Receipt;
+import com.example.expensemate.domain.ReceiptService;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -275,20 +275,14 @@ public final class Receipts {
     // Saving and removing
 
     /** Links receipts that are not saved yet to a transaction. Blocks. */
-    public static void attach(AppDatabase database, long transactionId, List<Receipt> receipts) {
-        database.runInTransaction(() -> {
-            for (Receipt receipt : receipts) {
-                receipt.setId(0);
-                receipt.setTransactionId(transactionId);
-                receipt.setId(database.receiptDao().insert(receipt));
-            }
-        });
+    public static void attach(ReceiptService service, long transactionId, List<Receipt> receipts) {
+        service.attach(transactionId, receipts).join();
     }
 
     /** Deletes the row and its file. Blocks. */
-    public static void remove(Context context, AppDatabase database, Receipt receipt) {
+    public static void remove(Context context, ReceiptService service, Receipt receipt) {
         if (receipt.getId() != 0) {
-            database.receiptDao().delete(receipt.getId());
+            service.delete(receipt).join();
         }
         discard(context, receipt);
     }
@@ -304,11 +298,12 @@ public final class Receipts {
      * Removes receipts whose transaction was deleted, and files that no row names. Run at start, before any
      * form is open, so Undo after a delete and a receipt picked in an open form both keep their files. Blocks.
      */
-    public static void cleanUp(Context context, AppDatabase database) {
-        for (Receipt orphan : database.receiptDao().getOrphansSync()) {
-            remove(context, database, orphan);
+    public static void cleanUp(Context context, ReceiptService service) {
+        for (Receipt orphan : service.findOrphans()) {
+            service.deleteOrphan(orphan).join();
+            discard(context, orphan);
         }
-        Set<String> named = new HashSet<>(database.receiptDao().getAllFileNamesSync());
+        Set<String> named = new HashSet<>(service.findFileNames());
         File[] files = dir(context).listFiles();
         long cutoff = System.currentTimeMillis() - ORPHAN_FILE_AGE_MS;
         if (files != null) {

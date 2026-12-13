@@ -28,6 +28,7 @@ public class Category {
     }
 
     /** Gives each type a default, using its Default category if it has one. Backups from before this field need it too. */
+    @AuditExempt(AuditExempt.UPKEEP)
     public static void ensureDefaults(SupportSQLiteDatabase database) {
         database.execSQL("UPDATE categories SET isDefault = 1 WHERE id IN (SELECT MIN(c.id) FROM categories c "
                 + "WHERE c.name = 'Default' AND NOT EXISTS "

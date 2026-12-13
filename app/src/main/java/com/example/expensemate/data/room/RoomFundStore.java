@@ -10,9 +10,11 @@ import java.util.List;
 
 final class RoomFundStore implements FundStore {
     private final FundDao dao;
+    private final AuditTrail audit;
 
-    RoomFundStore(FundDao dao) {
+    RoomFundStore(FundDao dao, AuditTrail audit) {
         this.dao = dao;
+        this.audit = audit;
     }
 
     @Override
@@ -42,17 +44,17 @@ final class RoomFundStore implements FundStore {
 
     @Override
     public long insert(Fund fund) {
-        return dao.insert(fund);
+        return audit.insert("funds", () -> dao.insert(fund));
     }
 
     @Override
     public void update(Fund fund) {
-        dao.update(fund);
+        audit.changeRow("funds", fund.getId(), () -> dao.update(fund));
     }
 
     @Override
     public void delete(Fund fund) {
-        dao.delete(fund);
+        audit.changeRow("funds", fund.getId(), () -> dao.delete(fund));
     }
 
     @Override
@@ -62,16 +64,16 @@ final class RoomFundStore implements FundStore {
 
     @Override
     public void setSortOrder(long id, int sortOrder) {
-        dao.setSortOrder(id, sortOrder);
+        audit.changeRow("funds", id, () -> dao.setSortOrder(id, sortOrder));
     }
 
     @Override
     public void clearDefault() {
-        dao.clearDefaultFund();
+        audit.change("funds", "isDefault = 1", new Object[0], dao::clearDefaultFund);
     }
 
     @Override
     public void setDefault(long id) {
-        dao.setDefaultFund(id);
+        audit.changeRow("funds", id, () -> dao.setDefaultFund(id));
     }
 }

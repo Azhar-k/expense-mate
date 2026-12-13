@@ -20,7 +20,7 @@ Sources read:
 | 1 | Multiple currencies per account | Was ₹ only | **Done** on branch `multi-currency` (see §5) |
 | 2 | Message patterns stored per user, editable (`/api/regex`) | Was 25 Indian patterns hardcoded in `util/SmsTransactionHandler.java` | **Done** on branch `message-patterns` (see §5a) |
 | 3 | Receipt attachments on a transaction | Was none | **Done**, database version 20 (see §5b) |
-| 4 | Audit log of every create, update and delete, searchable | None | Missing |
+| 4 | Audit log of every create, update and delete, searchable | Was none | **Done** on branch `audit-log`, database version 25: Settings → Change history, kept 90 days |
 | 5 | Accounts, sign-in, roles (usermanagement) | Google sign-in for Drive backup only | Missing |
 | 6 | Per-user data (a database per tenant) | Single user, single device | Missing |
 | 7 | Sync across devices and web | Phone only; Drive backup and restore | Missing |

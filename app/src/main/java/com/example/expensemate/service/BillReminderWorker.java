@@ -13,8 +13,8 @@ import androidx.work.WorkerParameters;
 
 import com.example.expensemate.MainActivity;
 import com.example.expensemate.R;
-import com.example.expensemate.data.AppDatabase;
-import com.example.expensemate.data.RecurringPaymentDao;
+import com.example.expensemate.AppServices;
+import com.example.expensemate.domain.BillService;
 import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.BillReminders;
 import com.example.expensemate.util.Bills;
@@ -38,10 +38,10 @@ public class BillReminderWorker extends Worker {
         if (!BillReminderScheduler.isOn(context) || !BillReminderScheduler.canNotify(context)) {
             return Result.success();
         }
-        RecurringPaymentDao dao = AppDatabase.getDatabase(context).recurringPaymentDao();
+        BillService bills = AppServices.get(context).bills();
         Calendar today = Calendar.getInstance();
-        BillLedger ledger = BillLedger.of(dao.getAllPaymentsSync());
-        for (BillReminders.Reminder reminder : BillReminders.on(dao.getAllRecurringPaymentsSync(), ledger, today,
+        BillLedger ledger = BillLedger.of(bills.findAllPayments());
+        for (BillReminders.Reminder reminder : BillReminders.on(bills.findAll(), ledger, today,
                 BillReminderScheduler.daysAhead(context))) {
             if (BillReminderScheduler.firstTime(context, reminder.key(), today)) {
                 post(context, reminder);

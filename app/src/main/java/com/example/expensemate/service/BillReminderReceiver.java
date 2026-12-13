@@ -7,7 +7,6 @@ import android.content.Intent;
 import androidx.core.app.NotificationManagerCompat;
 
 import com.example.expensemate.AppServices;
-import com.example.expensemate.data.AppDatabase;
 import com.example.expensemate.data.RecurringPayment;
 
 /** The Mark paid button on a bill reminder: marks that month paid and clears the reminder. */
@@ -31,7 +30,7 @@ public class BillReminderReceiver extends BroadcastReceiver {
         PendingResult pending = goAsync();
         new Thread(() -> {
             try {
-                RecurringPayment bill = AppDatabase.getDatabase(app).recurringPaymentDao().getByIdSync(billId);
+                RecurringPayment bill = AppServices.get(app).bills().findById(billId);
                 if (bill != null) {
                     AppServices.get(app).bills().markPaid(bill, period).join();
                 }

@@ -2,6 +2,7 @@ package com.example.expensemate.domain.local;
 
 import com.example.expensemate.data.store.Stores;
 import com.example.expensemate.domain.AccountService;
+import com.example.expensemate.domain.AuditService;
 import com.example.expensemate.domain.BillService;
 import com.example.expensemate.domain.BudgetService;
 import com.example.expensemate.domain.CaptureService;
@@ -9,6 +10,7 @@ import com.example.expensemate.domain.CategoryService;
 import com.example.expensemate.domain.FundService;
 import com.example.expensemate.domain.LoanService;
 import com.example.expensemate.domain.PatternService;
+import com.example.expensemate.domain.ReceiptService;
 import com.example.expensemate.domain.Services;
 import com.example.expensemate.domain.TransactionService;
 
@@ -25,6 +27,8 @@ public final class LocalServices implements Services {
     private final BillService bills;
     private final PatternService patterns;
     private final BudgetService budgets;
+    private final ReceiptService receipts;
+    private final AuditService audit;
 
     /** @param executor runs the writes; pass a direct executor to finish them on the calling thread */
     public LocalServices(Stores stores, Executor executor) {
@@ -40,6 +44,8 @@ public final class LocalServices implements Services {
         loans = new LocalLoanService(stores.loans(), writer);
         bills = new LocalBillService(stores.bills(), stores.transactions(), rules, writer);
         budgets = new LocalBudgetService(stores.budgets(), writer);
+        receipts = new LocalReceiptService(stores.receipts(), writer);
+        audit = new LocalAuditService(stores.audit(), writer, System::currentTimeMillis);
     }
 
     @Override
@@ -85,5 +91,15 @@ public final class LocalServices implements Services {
     @Override
     public BudgetService budgets() {
         return budgets;
+    }
+
+    @Override
+    public ReceiptService receipts() {
+        return receipts;
+    }
+
+    @Override
+    public AuditService audit() {
+        return audit;
     }
 }

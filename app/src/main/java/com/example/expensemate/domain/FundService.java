@@ -12,6 +12,9 @@ import java.util.concurrent.CompletableFuture;
 public interface FundService {
     LiveData<List<Fund>> funds();
 
+    /** Blocks. */
+    List<Fund> findAll();
+
     LiveData<Fund> defaultFund();
 
     /** One per fund and currency, keyed by fund id. */

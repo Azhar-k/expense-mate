@@ -11,7 +11,8 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.example.expensemate.R;
 import com.example.expensemate.data.Account;
-import com.example.expensemate.data.AppDatabase;
+import com.example.expensemate.AppServices;
+import com.example.expensemate.domain.Services;
 import com.example.expensemate.data.Fund;
 import com.example.expensemate.data.Transaction;
 import com.example.expensemate.ui.common.AppLock;
@@ -42,14 +43,14 @@ final class DataRights {
         EXECUTOR.execute(() -> {
             String message;
             try {
-                AppDatabase database = AppDatabase.getDatabase(app);
-                List<Transaction> transactions = database.transactionDao().getAllTransactionsSyncOrderByDateAsc();
+                Services services = AppServices.get(app);
+                List<Transaction> transactions = services.transactions().findAllOldestFirst();
                 Map<Long, String> accounts = new HashMap<>();
-                for (Account account : database.accountDao().getAllAccountsSync()) {
+                for (Account account : services.accounts().findAll()) {
                     accounts.put(account.getId(), account.getName());
                 }
                 Map<Long, String> funds = new HashMap<>();
-                for (Fund fund : database.fundDao().getAllFundsSync()) {
+                for (Fund fund : services.funds().findAll()) {
                     funds.put(fund.getId(), fund.getName());
                 }
                 byte[] csv = CsvExport.build(transactions, accounts, funds).getBytes(StandardCharsets.UTF_8);

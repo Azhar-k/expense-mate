@@ -10,9 +10,11 @@ import java.util.List;
 
 final class RoomPatternStore implements PatternStore {
     private final MessagePatternDao dao;
+    private final AuditTrail audit;
 
-    RoomPatternStore(MessagePatternDao dao) {
+    RoomPatternStore(MessagePatternDao dao, AuditTrail audit) {
         this.dao = dao;
+        this.audit = audit;
     }
 
     @Override
@@ -27,17 +29,17 @@ final class RoomPatternStore implements PatternStore {
 
     @Override
     public long insert(MessagePattern pattern) {
-        return dao.insert(pattern);
+        return audit.insert("message_patterns", () -> dao.insert(pattern));
     }
 
     @Override
     public void update(MessagePattern pattern) {
-        dao.update(pattern);
+        audit.changeRow("message_patterns", pattern.getId(), () -> dao.update(pattern));
     }
 
     @Override
     public void delete(MessagePattern pattern) {
-        dao.delete(pattern);
+        audit.changeRow("message_patterns", pattern.getId(), () -> dao.delete(pattern));
     }
 
     @Override
@@ -47,6 +49,6 @@ final class RoomPatternStore implements PatternStore {
 
     @Override
     public void setSortOrder(long id, int sortOrder) {
-        dao.setSortOrder(id, sortOrder);
+        audit.changeRow("message_patterns", id, () -> dao.setSortOrder(id, sortOrder));
     }
 }

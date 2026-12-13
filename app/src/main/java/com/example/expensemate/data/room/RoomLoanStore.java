@@ -12,9 +12,11 @@ import java.util.List;
 
 final class RoomLoanStore implements LoanStore {
     private final LoanDao dao;
+    private final AuditTrail audit;
 
-    RoomLoanStore(LoanDao dao) {
+    RoomLoanStore(LoanDao dao, AuditTrail audit) {
         this.dao = dao;
+        this.audit = audit;
     }
 
     @Override
@@ -29,26 +31,26 @@ final class RoomLoanStore implements LoanStore {
 
     @Override
     public long insert(Loan loan) {
-        return dao.insert(loan);
+        return audit.insert("loans", () -> dao.insert(loan));
     }
 
     @Override
     public void update(Loan loan) {
-        dao.update(loan);
+        audit.changeRow("loans", loan.getId(), () -> dao.update(loan));
     }
 
     @Override
     public void deleteById(long id) {
-        dao.deleteById(id);
+        audit.changeRow("loans", id, () -> dao.deleteById(id));
     }
 
     @Override
     public void setLoan(long transactionId, Long loanId) {
-        dao.setLoan(transactionId, loanId);
+        audit.changeRow("transactions", transactionId, () -> dao.setLoan(transactionId, loanId));
     }
 
     @Override
     public void unlinkAll(long loanId) {
-        dao.unlinkAll(loanId);
+        audit.change("transactions", "loanId = ?", new Object[] { loanId }, () -> dao.unlinkAll(loanId));
     }
 }

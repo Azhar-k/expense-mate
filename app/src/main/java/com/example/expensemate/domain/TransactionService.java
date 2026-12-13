@@ -20,6 +20,9 @@ public interface TransactionService {
 
     LiveData<Transaction> get(long id);
 
+    /** Every transaction, oldest first, for exporting. Blocks. */
+    List<Transaction> findAllOldestFirst();
+
     LiveData<List<Transaction>> transferLegs(String groupId);
 
     LiveData<List<Transaction>> transferLegsBetween(Date from, Date to);

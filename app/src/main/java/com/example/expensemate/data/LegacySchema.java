@@ -24,6 +24,7 @@ final class LegacySchema {
      * Gives real accounts a default, and that default to any transaction without a real account.
      * A transaction whose virtual account is missing is left as it is until someone assigns one.
      */
+    @AuditExempt(AuditExempt.UPKEEP)
     static void ensureDefaultRealAccount(SupportSQLiteDatabase database) {
         database.execSQL("INSERT INTO accounts (name, accountNumber, bank, description, isDefault, type) "
                 + "SELECT ?, '', '', '', 0, ? WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE type = ?)",
@@ -38,6 +39,7 @@ final class LegacySchema {
     }
 
     /** A real account always says what its money is in; one without gets this currency. */
+    @AuditExempt(AuditExempt.UPKEEP)
     static void ensureRealAccountCurrencies(SupportSQLiteDatabase database, String currency) {
         database.execSQL("UPDATE accounts SET currency = ? WHERE type = ? AND currency IS NULL",
                 new Object[] { currency, TYPE_REAL });
@@ -51,6 +53,7 @@ final class LegacySchema {
      *
      * @return the number of transfers linked
      */
+    @AuditExempt(AuditExempt.UPKEEP)
     static int linkLegacyPairs(SupportSQLiteDatabase database) {
         String manual = "COALESCE(%1$s.smsBody, '') IN ('', 'null')";
         String sql = "SELECT d.id, c.id FROM transactions d JOIN transactions c "

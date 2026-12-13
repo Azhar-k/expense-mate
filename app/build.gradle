@@ -105,6 +105,8 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.14.1'
     testImplementation 'androidx.test:core:1.5.0'
     testImplementation 'androidx.work:work-testing:2.10.0'
+    // Reads the compiled classes to enforce where database code may live (DataAccessRulesTest)
+    testImplementation 'com.tngtech.archunit:archunit-junit4:1.3.0'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
     
@@ -115,4 +117,21 @@ dependencies {
     
     // Espresso dependencies
     androidTestImplementation 'androidx.test.espresso:espresso-contrib:3.5.1'
+}
+// Database code may only live where DataAccessRulesTest allows, and every write there must reach the audit log.
+// Run those rules before anything is assembled or installed, so code that goes around them does not build.
+afterEvaluate {
+    def unitTests = tasks.named('testDebugUnitTest', Test).get()
+    def rules = tasks.register('dataAccessRules', Test) {
+        group = 'verification'
+        description = 'Checks that only the data package touches the database and that every write is audited.'
+        testClassesDirs = unitTests.testClassesDirs
+        classpath = unitTests.classpath
+        filter {
+            includeTestsMatching 'com.example.expensemate.DataAccessRulesTest'
+        }
+    }
+    tasks.matching { it.name ==~ /(assemble|bundle|install)(Debug|Release)/ }.configureEach {
+        dependsOn rules
+    }
 }

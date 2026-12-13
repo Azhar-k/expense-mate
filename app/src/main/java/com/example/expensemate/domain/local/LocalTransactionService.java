@@ -47,6 +47,11 @@ final class LocalTransactionService implements TransactionService {
     }
 
     @Override
+    public List<Transaction> findAllOldestFirst() {
+        return store.findAllOldestFirst();
+    }
+
+    @Override
     public LiveData<List<Transaction>> transferLegs(String groupId) {
         return store.observeTransferLegs(groupId);
     }

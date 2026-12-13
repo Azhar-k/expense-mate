@@ -10,9 +10,11 @@ import java.util.List;
 
 final class RoomAccountStore implements AccountStore {
     private final AccountDao dao;
+    private final AuditTrail audit;
 
-    RoomAccountStore(AccountDao dao) {
+    RoomAccountStore(AccountDao dao, AuditTrail audit) {
         this.dao = dao;
+        this.audit = audit;
     }
 
     @Override
@@ -42,17 +44,17 @@ final class RoomAccountStore implements AccountStore {
 
     @Override
     public long insert(Account account) {
-        return dao.insert(account);
+        return audit.insert("accounts", () -> dao.insert(account));
     }
 
     @Override
     public void update(Account account) {
-        dao.update(account);
+        audit.changeRow("accounts", account.getId(), () -> dao.update(account));
     }
 
     @Override
     public void delete(Account account) {
-        dao.delete(account);
+        audit.changeRow("accounts", account.getId(), () -> dao.delete(account));
     }
 
     @Override
@@ -62,16 +64,16 @@ final class RoomAccountStore implements AccountStore {
 
     @Override
     public void setSortOrder(long id, int sortOrder) {
-        dao.setSortOrder(id, sortOrder);
+        audit.changeRow("accounts", id, () -> dao.setSortOrder(id, sortOrder));
     }
 
     @Override
     public void clearDefault() {
-        dao.clearDefaultAccount();
+        audit.change("accounts", "isDefault = 1", new Object[0], dao::clearDefaultAccount);
     }
 
     @Override
     public void setDefault(long id) {
-        dao.setDefaultAccount(id);
+        audit.changeRow("accounts", id, () -> dao.setDefaultAccount(id));
     }
 }

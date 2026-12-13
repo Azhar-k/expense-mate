@@ -11,9 +11,11 @@ import java.util.List;
 
 final class RoomBillStore implements BillStore {
     private final RecurringPaymentDao dao;
+    private final AuditTrail audit;
 
-    RoomBillStore(RecurringPaymentDao dao) {
+    RoomBillStore(RecurringPaymentDao dao, AuditTrail audit) {
         this.dao = dao;
+        this.audit = audit;
     }
 
     @Override
@@ -43,18 +45,18 @@ final class RoomBillStore implements BillStore {
 
     @Override
     public void insert(RecurringPayment bill) {
-        dao.insert(bill);
+        audit.insert("recurring_payments", () -> dao.insert(bill));
     }
 
     @Override
     public void update(RecurringPayment bill) {
-        dao.update(bill);
+        audit.changeRow("recurring_payments", bill.getId(), () -> dao.update(bill));
     }
 
     @Override
     public void delete(RecurringPayment bill) {
-        dao.deletePayments(bill.getId());
-        dao.delete(bill);
+        audit.change("bill_payments", "billId = ?", new Object[] { bill.getId() }, () -> dao.deletePayments(bill.getId()));
+        audit.changeRow("recurring_payments", bill.getId(), () -> dao.delete(bill));
     }
 
     @Override
@@ -74,22 +76,28 @@ final class RoomBillStore implements BillStore {
 
     @Override
     public void savePayment(BillPayment payment) {
-        dao.insertPayment(payment);
+        audit.change("bill_payments", "billId = ? AND period = ?", new Object[] { payment.getBillId(), payment.getPeriod() },
+                () -> dao.insertPayment(payment));
     }
 
     @Override
     public void deletePayment(long billId, int period) {
-        dao.deletePayment(billId, period);
+        audit.change("bill_payments", "billId = ? AND period = ?", new Object[] { billId, period },
+                () -> dao.deletePayment(billId, period));
     }
 
     @Override
     public void deletePaymentsOf(long transactionId) {
-        dao.deletePaymentsOf(transactionId);
+        audit.change("bill_payments", "transactionId = ?", new Object[] { transactionId },
+                () -> dao.deletePaymentsOf(transactionId));
     }
 
     @Override
     public void moveFund(long fromFundId, long toFundId) {
-        dao.moveFromFund(fromFundId, toFundId);
-        dao.moveToFund(fromFundId, toFundId);
+        audit.change("recurring_payments", "fromFundId = ? OR toFundId = ?", new Object[] { fromFundId, fromFundId },
+                () -> {
+                    dao.moveFromFund(fromFundId, toFundId);
+                    dao.moveToFund(fromFundId, toFundId);
+                });
     }
 }

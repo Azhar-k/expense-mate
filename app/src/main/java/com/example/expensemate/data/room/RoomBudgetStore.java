@@ -13,9 +13,11 @@ import java.util.List;
 
 final class RoomBudgetStore implements BudgetStore {
     private final BudgetDao dao;
+    private final AuditTrail audit;
 
-    RoomBudgetStore(BudgetDao dao) {
+    RoomBudgetStore(BudgetDao dao, AuditTrail audit) {
         this.dao = dao;
+        this.audit = audit;
     }
 
     @Override
@@ -25,25 +27,27 @@ final class RoomBudgetStore implements BudgetStore {
 
     @Override
     public long insert(Budget budget) {
-        return dao.insert(budget);
+        return audit.insert("budgets", () -> dao.insert(budget));
     }
 
     @Override
     public void update(Budget budget) {
-        dao.update(budget);
+        audit.changeRow("budgets", budget.getId(), () -> dao.update(budget));
     }
 
     @Override
     public void deleteById(long id) {
-        dao.deleteById(id);
+        audit.changeRow("budgets", id, () -> dao.deleteById(id));
     }
 
     @Override
     public void setCategories(long budgetId, List<String> categories) {
-        dao.clearCategories(budgetId);
-        for (String category : categories) {
-            dao.insertCategory(new BudgetCategory(budgetId, category));
-        }
+        audit.change("budget_categories", "budgetId = ?", new Object[] { budgetId }, () -> {
+            dao.clearCategories(budgetId);
+            for (String category : categories) {
+                dao.insertCategory(new BudgetCategory(budgetId, category));
+            }
+        });
     }
 
     @Override
@@ -53,6 +57,6 @@ final class RoomBudgetStore implements BudgetStore {
 
     @Override
     public void setSortOrder(long id, int sortOrder) {
-        dao.setSortOrder(id, sortOrder);
+        audit.changeRow("budgets", id, () -> dao.setSortOrder(id, sortOrder));
     }
 }

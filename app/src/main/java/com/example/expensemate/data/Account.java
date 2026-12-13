@@ -28,6 +28,7 @@ public class Account {
     private String currency; // ISO 4217 code of the account's money
 
     /** Gives accounts a default, and that default to any transaction without an account. */
+    @AuditExempt(AuditExempt.UPKEEP)
     public static void ensureDefault(SupportSQLiteDatabase database) {
         database.execSQL("INSERT INTO accounts (name, accountNumber, bank, description, isDefault, sortOrder) "
                 + "SELECT ?, '', '', '', 0, 0 WHERE NOT EXISTS (SELECT 1 FROM accounts)",
@@ -39,6 +40,7 @@ public class Account {
     }
 
     /** An account always says what its money is in; one without gets this currency. */
+    @AuditExempt(AuditExempt.UPKEEP)
     public static void ensureCurrencies(SupportSQLiteDatabase database, String currency) {
         database.execSQL("UPDATE accounts SET currency = ? WHERE currency IS NULL", new Object[] { currency });
     }

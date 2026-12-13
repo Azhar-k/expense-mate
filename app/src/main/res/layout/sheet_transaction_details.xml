@@ -215,6 +215,29 @@
             android:textIsSelectable="true"
             android:visibility="gone" />
 
+        <!-- Every change to this row and its receipts, from the audit log; closed until tapped -->
+        <TextView
+            android:id="@+id/tvHistory"
+            style="@style/Text.ExpenseMate.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="?attr/selectableItemBackground"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
+            android:minHeight="44dp"
+            android:text="@string/audit_history"
+            android:textColor="@color/on_surface_variant"
+            app:drawableEndCompat="@drawable/ic_arrow_drop_down"
+            app:drawableTint="@color/on_surface_variant" />
+
+        <LinearLayout
+            android:id="@+id/historyList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

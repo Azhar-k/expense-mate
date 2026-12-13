@@ -2,13 +2,16 @@ package com.example.expensemate.data.room;
 
 import com.example.expensemate.data.AppDatabase;
 import com.example.expensemate.data.store.AccountStore;
+import com.example.expensemate.data.store.AuditStore;
 import com.example.expensemate.data.store.BillStore;
 import com.example.expensemate.data.store.BudgetStore;
 import com.example.expensemate.data.store.CategoryStore;
 import com.example.expensemate.data.store.CounterpartyCategoryStore;
 import com.example.expensemate.data.store.FundStore;
 import com.example.expensemate.data.store.LoanStore;
+import com.example.expensemate.data.store.Origin;
 import com.example.expensemate.data.store.PatternStore;
+import com.example.expensemate.data.store.ReceiptStore;
 import com.example.expensemate.data.store.Stores;
 import com.example.expensemate.data.store.TransactionStore;
 import com.example.expensemate.data.store.UnitOfWork;
@@ -26,27 +29,32 @@ public final class RoomStores implements Stores {
     private final BillStore bills;
     private final PatternStore patterns;
     private final BudgetStore budgets;
+    private final ReceiptStore receipts;
+    private final AuditStore auditStore;
     private final UnitOfWork unitOfWork;
 
     public RoomStores(AppDatabase database) {
-        transactions = new RoomTransactionStore(database.transactionDao());
-        accounts = new RoomAccountStore(database.accountDao());
-        funds = new RoomFundStore(database.fundDao());
-        categories = new RoomCategoryStore(database.categoryDao());
+        AuditTrail audit = database.audit();
+        transactions = new RoomTransactionStore(database.transactionDao(), audit);
+        accounts = new RoomAccountStore(database.accountDao(), audit);
+        funds = new RoomFundStore(database.fundDao(), audit);
+        categories = new RoomCategoryStore(database.categoryDao(), audit);
         counterpartyCategories = new RoomCounterpartyCategoryStore(database.transactionDao());
-        loans = new RoomLoanStore(database.loanDao());
-        bills = new RoomBillStore(database.recurringPaymentDao());
-        patterns = new RoomPatternStore(database.messagePatternDao());
-        budgets = new RoomBudgetStore(database.budgetDao());
+        loans = new RoomLoanStore(database.loanDao(), audit);
+        bills = new RoomBillStore(database.recurringPaymentDao(), audit);
+        patterns = new RoomPatternStore(database.messagePatternDao(), audit);
+        budgets = new RoomBudgetStore(database.budgetDao(), audit);
+        receipts = new RoomReceiptStore(database.receiptDao(), audit);
+        auditStore = new RoomAuditStore(database.auditDao(), audit);
         unitOfWork = new UnitOfWork() {
             @Override
-            public void run(Runnable work) {
-                database.runInTransaction(work);
+            public void run(Origin origin, Runnable work) {
+                audit.inBatch(origin, work);
             }
 
             @Override
-            public <T> T call(Callable<T> work) {
-                return database.runInTransaction(work);
+            public <T> T call(Origin origin, Callable<T> work) {
+                return audit.inBatch(origin, work);
             }
         };
     }
@@ -94,6 +102,16 @@ public final class RoomStores implements Stores {
     @Override
     public BudgetStore budgets() {
         return budgets;
+    }
+
+    @Override
+    public ReceiptStore receipts() {
+        return receipts;
+    }
+
+    @Override
+    public AuditStore audit() {
+        return auditStore;
     }
 
     @Override

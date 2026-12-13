@@ -75,6 +75,7 @@ public class MessagePattern {
     }
 
     /** Inserts the shipped patterns that are missing, keeping their order and any the user changed. */
+    @AuditExempt(AuditExempt.UPKEEP)
     public static void ensureBuiltIns(SupportSQLiteDatabase database) {
         for (MessagePattern p : DefaultMessagePatterns.all()) {
             database.execSQL("INSERT OR IGNORE INTO message_patterns (name, pattern, transactionType, counterparty, "
@@ -88,6 +89,7 @@ public class MessagePattern {
      * Adds shipped patterns that came in a later version, just before the catch-all ones so they
      * get the first look at the messages they are for. Patterns the user moved keep their order.
      */
+    @AuditExempt(AuditExempt.UPKEEP)
     static void insertBeforeFallbacks(SupportSQLiteDatabase database, String... keys) {
         long before;
         try (Cursor cursor = database.query("SELECT MIN(sortOrder) FROM message_patterns "

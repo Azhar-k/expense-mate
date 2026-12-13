@@ -14,6 +14,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -168,6 +169,10 @@ public class SettingsFragment extends Fragment {
         configureRow(binding.rowExport, R.drawable.ic_download, getString(R.string.export_title),
                 getString(R.string.export_subtitle));
         binding.rowExport.getRoot().setOnClickListener(v -> exportLauncher.launch(getString(R.string.export_file_name)));
+        configureRow(binding.rowAuditLog, R.drawable.ic_activity, getString(R.string.audit_log_title),
+                getString(R.string.audit_log_subtitle));
+        binding.rowAuditLog.getRoot().setOnClickListener(v ->
+                NavHostFragment.findNavController(this).navigate(R.id.navigation_audit_log));
         configureRow(binding.rowPrivacyPolicy, R.drawable.ic_policy, getString(R.string.privacy_policy_title),
                 getString(R.string.privacy_policy_subtitle));
         binding.rowPrivacyPolicy.getRoot().setOnClickListener(v -> PrivacyPolicy.show(requireContext()));

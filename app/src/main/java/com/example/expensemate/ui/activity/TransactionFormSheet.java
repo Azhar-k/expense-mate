@@ -16,7 +16,8 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.expensemate.R;
 import com.example.expensemate.data.Account;
-import com.example.expensemate.data.AppDatabase;
+import com.example.expensemate.AppServices;
+import com.example.expensemate.domain.ReceiptService;
 import com.example.expensemate.data.Category;
 import com.example.expensemate.data.Fund;
 import com.example.expensemate.data.Receipt;
@@ -869,12 +870,12 @@ public class TransactionFormSheet extends ExpandedSheet {
 
     private static void commitReceipts(Context app, long transactionId, List<Receipt> toAttach,
             List<Receipt> toRemove) {
-        AppDatabase database = AppDatabase.getDatabase(app);
+        ReceiptService receipts = AppServices.get(app).receipts();
         if (!toAttach.isEmpty()) {
-            Receipts.attach(database, transactionId, toAttach);
+            Receipts.attach(receipts, transactionId, toAttach);
         }
         for (Receipt receipt : toRemove) {
-            Receipts.remove(app, database, receipt);
+            Receipts.remove(app, receipts, receipt);
         }
     }
 
@@ -882,7 +883,7 @@ public class TransactionFormSheet extends ExpandedSheet {
     // Receipts
 
     private void loadReceipts(long transactionId) {
-        Ui.observeOnce(AppDatabase.getDatabase(appContext).receiptDao().observeFor(transactionId),
+        Ui.observeOnce(AppServices.get(appContext).receipts().forTransaction(transactionId),
                 getViewLifecycleOwner(), list -> {
                     savedReceipts = list;
                     showReceipts();

@@ -4,6 +4,7 @@ import com.example.expensemate.data.MessagePattern;
 import com.example.expensemate.data.PastTransaction;
 import com.example.expensemate.data.Transaction;
 import com.example.expensemate.data.TransactionKeys;
+import com.example.expensemate.data.store.Origin;
 import com.example.expensemate.data.store.TransactionStore;
 import com.example.expensemate.data.store.UnitOfWork;
 import com.example.expensemate.domain.CaptureService;
@@ -38,7 +39,7 @@ final class LocalCaptureService implements CaptureService {
     // The check and the insert share one unit of work, so two entry paths cannot both pass.
     @Override
     public boolean recordIfNew(Transaction parsed) {
-        return unitOfWork.call(() -> {
+        return unitOfWork.call(Origin.CAPTURE, () -> {
             if (isDuplicate(parsed)) {
                 return false;
             }
@@ -62,7 +63,7 @@ final class LocalCaptureService implements CaptureService {
 
     @Override
     public void prepare(Transaction parsed) {
-        unitOfWork.call(() -> {
+        unitOfWork.call(Origin.CAPTURE, () -> {
             fillIn(parsed);
             return null;
         });

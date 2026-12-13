@@ -20,36 +20,50 @@ final class RoomTransactionStore implements TransactionStore {
     private static final List<String> EMAIL_SOURCES =
             Collections.singletonList(TransactionKeys.SOURCE_EMAIL_NOTIFICATION);
 
-    private final TransactionDao dao;
+    private static final String TABLE = "transactions";
 
-    RoomTransactionStore(TransactionDao dao) {
+    private final TransactionDao dao;
+    private final AuditTrail audit;
+
+    RoomTransactionStore(TransactionDao dao, AuditTrail audit) {
         this.dao = dao;
+        this.audit = audit;
     }
 
     @Override
     public void insert(Transaction transaction) {
         // Callers link to the row they just added, such as a bill's month to its top-up
-        transaction.setId(dao.insertTransaction(transaction));
+        if (transaction.getId() != 0) {
+            // Replaces the row with that id, as undo does
+            audit.changeRow(TABLE, transaction.getId(), () -> dao.insertTransaction(transaction));
+        } else {
+            transaction.setId(audit.insert(TABLE, () -> dao.insertTransaction(transaction)));
+        }
     }
 
     @Override
     public void update(Transaction transaction) {
-        dao.updateRow(transaction);
+        audit.changeRow(TABLE, transaction.getId(), () -> dao.updateRow(transaction));
     }
 
     @Override
     public void delete(Transaction transaction) {
-        dao.deleteTransaction(transaction);
+        audit.changeRow(TABLE, transaction.getId(), () -> dao.deleteTransaction(transaction));
     }
 
     @Override
     public void deleteTransferGroup(String groupId) {
-        dao.deleteTransfer(groupId);
+        audit.change(TABLE, "transferGroupId = ?", new Object[] { groupId }, () -> dao.deleteTransfer(groupId));
     }
 
     @Override
     public Transaction findById(long id) {
         return dao.getTransactionSync(id);
+    }
+
+    @Override
+    public List<Transaction> findAllOldestFirst() {
+        return dao.getAllTransactionsSyncOrderByDateAsc();
     }
 
     @Override
@@ -91,37 +105,39 @@ final class RoomTransactionStore implements TransactionStore {
 
     @Override
     public void setCategory(long id, String category) {
-        dao.setCategory(id, category);
+        audit.changeRow(TABLE, id, () -> dao.setCategory(id, category));
     }
 
     @Override
     public void setFund(long id, long fundId) {
-        dao.setFund(id, fundId);
+        audit.changeRow(TABLE, id, () -> dao.setFund(id, fundId));
     }
 
     @Override
     public void setAccount(long id, long accountId) {
-        dao.setAccount(id, accountId);
+        audit.changeRow(TABLE, id, () -> dao.setAccount(id, accountId));
     }
 
     @Override
     public void setExcludedFromSummary(long id, boolean excluded) {
-        dao.setExcludedFromSummary(id, excluded);
+        audit.changeRow(TABLE, id, () -> dao.setExcludedFromSummary(id, excluded));
     }
 
     @Override
     public void moveFund(long fromFundId, long toFundId) {
-        dao.moveToFund(fromFundId, toFundId);
+        audit.change(TABLE, "fundId = ?", new Object[] { fromFundId }, () -> dao.moveToFund(fromFundId, toFundId));
     }
 
     @Override
     public void moveAccount(long fromAccountId, long toAccountId) {
-        dao.moveToAccount(fromAccountId, toAccountId);
+        audit.change(TABLE, "accountId = ?", new Object[] { fromAccountId },
+                () -> dao.moveToAccount(fromAccountId, toAccountId));
     }
 
     @Override
     public void setCurrencyForAccount(long accountId, String currency) {
-        dao.setCurrencyForAccount(accountId, currency);
+        audit.change(TABLE, "accountId = ?", new Object[] { accountId },
+                () -> dao.setCurrencyForAccount(accountId, currency));
     }
 
     @Override
@@ -174,7 +190,7 @@ final class RoomTransactionStore implements TransactionStore {
 
     @Override
     public void setAlsoSeen(long id, String source, String dedupKey) {
-        dao.setAlsoSeen(id, source, dedupKey);
+        audit.changeRow(TABLE, id, () -> dao.setAlsoSeen(id, source, dedupKey));
     }
 
     @Override

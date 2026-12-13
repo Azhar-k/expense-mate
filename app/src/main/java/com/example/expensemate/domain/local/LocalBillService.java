@@ -34,6 +34,21 @@ final class LocalBillService implements BillService {
     }
 
     @Override
+    public RecurringPayment findById(long id) {
+        return store.findById(id);
+    }
+
+    @Override
+    public List<RecurringPayment> findAll() {
+        return store.findAll();
+    }
+
+    @Override
+    public List<BillPayment> findAllPayments() {
+        return store.findAllPayments();
+    }
+
+    @Override
     public LiveData<List<BillPayment>> payments() {
         return store.observePayments();
     }

@@ -31,7 +31,6 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 
-import com.example.expensemate.data.AppDatabase;
 import com.example.expensemate.data.LoanSummary;
 import com.example.expensemate.service.RcsNotificationListenerService;
 import com.example.expensemate.service.MmsChangeJob;
@@ -106,7 +105,8 @@ public class MainActivity extends AppCompatActivity {
         BillReminderScheduler.sync(getApplicationContext());
         if (savedInstanceState == null) {
             Context app = getApplicationContext();
-            Receipts.background(() -> Receipts.cleanUp(app, AppDatabase.getDatabase(app)));
+            Receipts.background(() -> Receipts.cleanUp(app, AppServices.get(app).receipts()));
+            AppServices.get(app).audit().prune();
             openBillsFromReminder(getIntent());
             offerCrashReport();
         }

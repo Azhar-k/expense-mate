@@ -65,6 +65,7 @@ public final class Transfers {
      *
      * @return the number of transfers linked
      */
+    @AuditExempt(AuditExempt.UPKEEP)
     public static int linkLegacyPairs(SupportSQLiteDatabase database) {
         String manual = "COALESCE(%1$s.smsBody, '') IN ('', 'null')";
         String sql = "SELECT d.id, c.id FROM transactions d JOIN transactions c "

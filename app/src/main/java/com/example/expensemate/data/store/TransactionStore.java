@@ -31,6 +31,9 @@ public interface TransactionStore {
 
     Transaction findById(long id);
 
+    /** Every row, oldest first. */
+    List<Transaction> findAllOldestFirst();
+
     List<Transaction> findTransferLegs(String groupId);
 
     LiveData<Transaction> observe(long id);

@@ -19,6 +19,15 @@ public interface BillService {
 
     LiveData<Double> remainingAmount();
 
+    /** Blocks; for receivers and workers, off the main thread. */
+    RecurringPayment findById(long id);
+
+    /** Blocks. */
+    List<RecurringPayment> findAll();
+
+    /** Every month marked paid or skipped. Blocks. */
+    List<BillPayment> findAllPayments();
+
     /** A new bill is owed from this month on. */
     CompletableFuture<Void> add(RecurringPayment bill);
 

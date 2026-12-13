@@ -10,9 +10,11 @@ import java.util.List;
 
 final class RoomCategoryStore implements CategoryStore {
     private final CategoryDao dao;
+    private final AuditTrail audit;
 
-    RoomCategoryStore(CategoryDao dao) {
+    RoomCategoryStore(CategoryDao dao, AuditTrail audit) {
         this.dao = dao;
+        this.audit = audit;
     }
 
     @Override
@@ -27,17 +29,23 @@ final class RoomCategoryStore implements CategoryStore {
 
     @Override
     public long insert(Category category) {
-        return dao.insertCategory(category);
+        if (category.getId() != 0) {
+            // Replaces the row with that id
+            long[] id = new long[1];
+            audit.changeRow("categories", category.getId(), () -> id[0] = dao.insertCategory(category));
+            return id[0];
+        }
+        return audit.insert("categories", () -> dao.insertCategory(category));
     }
 
     @Override
     public void update(Category category) {
-        dao.updateCategory(category);
+        audit.changeRow("categories", category.getId(), () -> dao.updateCategory(category));
     }
 
     @Override
     public void delete(Category category) {
-        dao.deleteCategory(category);
+        audit.changeRow("categories", category.getId(), () -> dao.deleteCategory(category));
     }
 
     @Override
@@ -57,16 +65,16 @@ final class RoomCategoryStore implements CategoryStore {
 
     @Override
     public void setSortOrder(long id, int sortOrder) {
-        dao.setSortOrder(id, sortOrder);
+        audit.changeRow("categories", id, () -> dao.setSortOrder(id, sortOrder));
     }
 
     @Override
     public void clearDefault(String type) {
-        dao.clearDefaultCategory(type);
+        audit.change("categories", "type = ? AND isDefault = 1", new Object[] { type }, () -> dao.clearDefaultCategory(type));
     }
 
     @Override
     public void setDefault(long id) {
-        dao.markDefaultCategory(id);
+        audit.changeRow("categories", id, () -> dao.markDefaultCategory(id));
     }
 }

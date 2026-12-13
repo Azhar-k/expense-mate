@@ -22,4 +22,8 @@ public interface Services {
     PatternService patterns();
 
     BudgetService budgets();
+
+    ReceiptService receipts();
+
+    AuditService audit();
 }
