@@ -101,6 +101,14 @@
                         tools:text="Bank account" />
 
                     <TextView
+                        android:id="@+id/pillBill"
+                        style="@style/Text.ExpenseMate.Pill.Bill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        tools:text="Rent" />
+
+                    <TextView
                         android:id="@+id/tvTag"
                         style="@style/Text.ExpenseMate.Pill"
                         android:layout_width="wrap_content"

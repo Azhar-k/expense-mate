@@ -33,6 +33,7 @@ import com.example.expensemate.util.Dates;
 import com.example.expensemate.viewmodel.AccountViewModel;
 import com.example.expensemate.viewmodel.ActivityRow;
 import com.example.expensemate.viewmodel.FundViewModel;
+import com.example.expensemate.viewmodel.RecurringPaymentsViewModel;
 import com.example.expensemate.viewmodel.TransactionFilter;
 import com.example.expensemate.viewmodel.TransactionViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -118,6 +119,8 @@ public class AccountDetailsFragment extends Fragment {
             mainCurrency = main;
             renderBalance(lastBalances);
         });
+        provider.get(RecurringPaymentsViewModel.class).getRecurringPayments()
+                .observe(getViewLifecycleOwner(), adapter::setBills);
         fundViewModel.getAllFunds().observe(getViewLifecycleOwner(), funds -> {
             adapter.setFunds(funds);
             if (isFund) {

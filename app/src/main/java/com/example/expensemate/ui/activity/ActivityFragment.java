@@ -34,6 +34,7 @@ import com.example.expensemate.viewmodel.AccountViewModel;
 import com.example.expensemate.viewmodel.ActivityRow;
 import com.example.expensemate.viewmodel.CategoryViewModel;
 import com.example.expensemate.viewmodel.FundViewModel;
+import com.example.expensemate.viewmodel.RecurringPaymentsViewModel;
 import com.example.expensemate.viewmodel.TransactionFilter;
 import com.example.expensemate.viewmodel.TransactionViewModel;
 import com.google.android.material.chip.Chip;
@@ -149,6 +150,8 @@ public class ActivityFragment extends Fragment {
             adapter.setAccounts(list);
             renderFilter(viewModel.getFilter().getValue());
         });
+        provider.get(RecurringPaymentsViewModel.class).getRecurringPayments()
+                .observe(getViewLifecycleOwner(), adapter::setBills);
         provider.get(CategoryViewModel.class).getAllCategories().observe(getViewLifecycleOwner(), list -> categories = list);
         viewModel.getFilter().observe(getViewLifecycleOwner(), this::renderFilter);
         viewModel.getActivityRows().observe(getViewLifecycleOwner(), rows -> {

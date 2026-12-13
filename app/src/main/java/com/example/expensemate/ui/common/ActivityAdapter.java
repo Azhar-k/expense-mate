@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.expensemate.R;
 import com.example.expensemate.data.Account;
 import com.example.expensemate.data.Fund;
+import com.example.expensemate.data.RecurringPayment;
 import com.example.expensemate.data.Transaction;
 import com.example.expensemate.databinding.ItemActivityRowBinding;
 import com.example.expensemate.databinding.ItemDayHeaderBinding;
@@ -41,6 +42,7 @@ public class ActivityAdapter extends ListAdapter<ActivityRow, RecyclerView.ViewH
     // Fund and account ids can be equal, so each kind has its own names
     private Map<Long, String> fundNames = new HashMap<>();
     private Map<Long, String> accountNames = new HashMap<>();
+    private Map<Long, String> billNames = new HashMap<>();
     private String mainCurrency;
 
     public ActivityAdapter(OnRowClickListener listener) {
@@ -74,6 +76,15 @@ public class ActivityAdapter extends ListAdapter<ActivityRow, RecyclerView.ViewH
         }
         accountNames = names;
         mainCurrency = Currencies.main(accounts);
+        notifyDataSetChanged();
+    }
+
+    public void setBills(List<RecurringPayment> bills) {
+        Map<Long, String> names = new HashMap<>();
+        for (RecurringPayment bill : bills) {
+            names.put(bill.getId(), bill.getName());
+        }
+        billNames = names;
         notifyDataSetChanged();
     }
 
@@ -229,6 +240,11 @@ public class ActivityAdapter extends ListAdapter<ActivityRow, RecyclerView.ViewH
                 Long accountId = transaction.getAccountId();
                 binding.pillAccount.setVisibility(accountId != null ? View.VISIBLE : View.GONE);
                 binding.pillAccount.setText(TransactionText.accountName(accountNames, accountId));
+                // A link to a bill that was since deleted names nothing, so it shows no pill
+                Long billId = transaction.getLinkedRecurringPaymentId();
+                String billName = billId != null ? billNames.get(billId) : null;
+                binding.pillBill.setVisibility(billName != null ? View.VISIBLE : View.GONE);
+                binding.pillBill.setText(billName);
                 binding.tvAmount.setText(credit ? Money.credit(transaction.getAmount(), transaction.getCurrency())
                         : Money.debit(transaction.getAmount(), transaction.getCurrency()));
                 if (credit) {

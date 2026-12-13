@@ -200,6 +200,14 @@
         <item name="android:drawableTint">@color/on_surface_variant</item>
     </style>
 
+    <!-- The recurring payment a transaction is linked to -->
+    <style name="Text.ExpenseMate.Pill.Bill">
+        <item name="android:background">@drawable/bg_pill_real</item>
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:drawableStart">@drawable/ic_bill_small</item>
+        <item name="android:drawableTint">@color/primary</item>
+    </style>
+
     <style name="Text.ExpenseMate.Tag" parent="">
         <item name="android:textSize">11sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>

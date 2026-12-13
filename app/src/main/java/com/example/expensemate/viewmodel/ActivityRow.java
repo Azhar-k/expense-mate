@@ -111,6 +111,7 @@ public class ActivityRow {
                 && Objects.equals(a.getTransactionType(), b.getTransactionType())
                 && Objects.equals(a.getFundId(), b.getFundId())
                 && Objects.equals(a.getAccountId(), b.getAccountId())
+                && Objects.equals(a.getLinkedRecurringPaymentId(), b.getLinkedRecurringPaymentId())
                 && a.isExcludedFromSummary() == b.isExcludedFromSummary()
                 && a.getCurrency().equals(b.getCurrency())
                 && a.isNeedsReview() == b.isNeedsReview();
