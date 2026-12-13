@@ -23,6 +23,10 @@
             android:icon="@drawable/ic_search"
             android:title="@string/drawer_menu_scan_messages" />
         <item
+            android:id="@+id/navigation_audit_log"
+            android:icon="@drawable/ic_activity"
+            android:title="@string/audit_log_title" />
+        <item
             android:id="@+id/navigation_settings"
             android:icon="@drawable/ic_settings"
             android:title="@string/drawer_menu_settings" />
