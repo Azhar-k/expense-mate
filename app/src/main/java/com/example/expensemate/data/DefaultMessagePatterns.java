@@ -126,6 +126,11 @@ public final class DefaultMessagePatterns {
         add(list, "idfc_fastag", "IDFC FASTag charge", "DEBIT",
                 "(?i)txn\\.? of INR (?<amount>\\d+(?:,\\d+)*(?:\\.\\d{1,2})?) using IDFC FIRST Bank FASTag "
                         + "on [A-Z0-9]+ done at (?<merchant>.+?) on \\d{1,2}/\\d{1,2}/\\d{4}");
+        // The alert email, read from Gmail's notification. The merchant runs to a full stop that ends
+        // the sentence, so names such as AMAZON.IN stay whole.
+        add(list, "icici_card_email", "ICICI credit card spend (email)", "DEBIT",
+                "(?i)ICICI Bank Credit Card XX\\d+ has been used for a transaction of (?:INR|Rs\\.?)\\s*" + AMOUNT
+                        + " on .+? Info:\\s*(?<merchant>.+?)\\.(?:\\s|$)");
         // These stay last: they also match most formats above, and would take the words after
         // the amount as the merchant.
         add(list, "general_debit", "Any debit (fallback)", "DEBIT",

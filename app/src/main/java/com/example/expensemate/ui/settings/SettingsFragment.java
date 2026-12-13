@@ -36,6 +36,7 @@ import com.example.expensemate.service.BillReminderScheduler;
 import com.example.expensemate.ui.accounts.WalletFragment;
 import com.example.expensemate.service.BackupWorker;
 import com.example.expensemate.service.DriveAuth;
+import com.example.expensemate.service.EmailAlerts;
 import com.example.expensemate.service.GoogleDriveService;
 import com.example.expensemate.ui.common.AppLock;
 import com.example.expensemate.ui.common.AppTheme;
@@ -154,6 +155,14 @@ public class SettingsFragment extends Fragment {
         binding.switchCopiedMessages.setChecked(CopiedMessages.isOn(requireContext()));
         binding.switchCopiedMessages.setOnCheckedChangeListener((button, checked) ->
                 CopiedMessages.setOn(requireContext(), checked));
+        binding.switchEmailAlerts.setChecked(EmailAlerts.isOn(requireContext()));
+        binding.switchEmailAlerts.setOnCheckedChangeListener((button, checked) -> {
+            EmailAlerts.setOn(requireContext(), checked);
+            // Gmail's notifications reach the app through the same access as RCS chats
+            if (checked && !MainActivity.isNotificationListenerEnabled(requireContext())) {
+                ((MainActivity) requireActivity()).explainNotificationAccess();
+            }
+        });
         binding.rowReminderDays.getRoot().setOnClickListener(v -> chooseReminderDays());
         renderAppLock();
         configureRow(binding.rowExport, R.drawable.ic_download, getString(R.string.export_title),

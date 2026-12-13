@@ -43,10 +43,6 @@ final class Suggestions {
     private static final int SETTLED_CHOICES = 3;
     private static final double BILL_THRESHOLD = 3;
 
-    // Account and card numbers as banks mask them: XX1234, *1234, "ending 1234"
-    private static final Pattern MASKED_NUMBER = Pattern.compile("[Xx*]+\\s?(\\d{3,6})\\b");
-    private static final Pattern ENDING_NUMBER = Pattern.compile(
-            "(?i)\\bending(?:\\s+(?:in|with))?\\s*[Xx*]*(\\d{3,6})\\b");
     // Sender IDs such as AX-ICICIT-S: the middle part names the bank whatever the prefix
     private static final Pattern SMS_SENDER = Pattern.compile("^[A-Za-z0-9]{2}-([A-Za-z0-9]{3,})(?:-[A-Za-z])?$");
     // Payment rails and filler that say nothing about who was paid
@@ -369,12 +365,7 @@ final class Suggestions {
 
     /** The account and card numbers a message shows, as banks mask them. */
     static Set<String> maskedNumbers(String body) {
-        Set<String> shown = new LinkedHashSet<>();
-        if (body != null) {
-            collectDigits(MASKED_NUMBER.matcher(body), shown);
-            collectDigits(ENDING_NUMBER.matcher(body), shown);
-        }
-        return shown;
+        return TransactionKeys.maskedNumbers(body);
     }
 
     static String senderKey(String sender) {
@@ -383,12 +374,6 @@ final class Suggestions {
         }
         Matcher matcher = SMS_SENDER.matcher(sender.trim());
         return (matcher.matches() ? matcher.group(1) : sender.trim()).toUpperCase(Locale.ROOT);
-    }
-
-    private static void collectDigits(Matcher matcher, Set<String> into) {
-        while (matcher.find()) {
-            into.add(matcher.group(1));
-        }
     }
 
     // An account saved with its full number or only its last digits matches the masked number either way

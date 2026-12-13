@@ -46,6 +46,16 @@
                     android:paddingEnd="16dp"
                     android:paddingBottom="8dp"
                     android:text="@string/settings_offer_copied_messages" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchEmailAlerts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/settings_email_alerts" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

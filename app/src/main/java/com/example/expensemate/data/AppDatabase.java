@@ -19,7 +19,7 @@ import java.util.List;
 import androidx.annotation.NonNull;
 import com.example.expensemate.util.Currencies;
 
-@Database(entities = {Transaction.class, Category.class, RecurringPayment.class, Account.class, CounterpartyCategory.class, Loan.class, MessagePattern.class, Budget.class, BudgetCategory.class, Fund.class, BillPayment.class, Receipt.class}, version = 22, exportSchema = false)
+@Database(entities = {Transaction.class, Category.class, RecurringPayment.class, Account.class, CounterpartyCategory.class, Loan.class, MessagePattern.class, Budget.class, BudgetCategory.class, Fund.class, BillPayment.class, Receipt.class}, version = 24, exportSchema = false)
 @TypeConverters(Converters.class)
 public abstract class AppDatabase extends RoomDatabase {
     private static volatile AppDatabase INSTANCE;
@@ -400,6 +400,38 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    // Keys that recognise one payment reported by both a message and an email
+    static final Migration MIGRATION_22_23 = new Migration(22, 23) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE transactions ADD COLUMN refKey TEXT");
+            database.execSQL("ALTER TABLE transactions ADD COLUMN cardKey TEXT");
+            database.execSQL("ALTER TABLE transactions ADD COLUMN alsoSeenVia TEXT");
+            database.execSQL("ALTER TABLE transactions ADD COLUMN alsoSeenKey TEXT");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_messageTime` "
+                    + "ON `transactions` (`messageTime`)");
+
+            try (Cursor cursor = database.query("SELECT id, smsBody FROM transactions WHERE smsBody IS NOT NULL")) {
+                while (cursor.moveToNext()) {
+                    String body = cursor.getString(1);
+                    String refKey = TransactionKeys.referenceKey(body);
+                    String cardKey = TransactionKeys.cardKey(body);
+                    if (refKey != null || cardKey != null) {
+                        database.execSQL("UPDATE transactions SET refKey = ?, cardKey = ? WHERE id = ?",
+                                new Object[] { refKey, cardKey, cursor.getLong(0) });
+                    }
+                }
+            }
+        }
+    };
+
+    static final Migration MIGRATION_23_24 = new Migration(23, 24) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            MessagePattern.insertBeforeFallbacks(database, "icici_card_email");
+        }
+    };
+
     private static final long REVIEW_BACKFILL_MS = 30L * 24 * 60 * 60 * 1000;
 
     public abstract TransactionDao transactionDao();
@@ -455,7 +487,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                             AppDatabase.class, "expense_mate_database")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24)
                             .addCallback(new RoomDatabase.Callback() {
                                 @Override
                                 public void onCreate(@NonNull SupportSQLiteDatabase db) {
