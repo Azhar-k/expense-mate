@@ -196,7 +196,11 @@ public class HomeFragment extends Fragment {
 
     private void updateMonthControls() {
         AppCompatActivity activity = (AppCompatActivity) getActivity();
-        if (activity != null && activity.getSupportActionBar() != null && isResumed()) {
+        // Home stays resumed for a moment after a drawer item is tapped; the title then belongs to that screen
+        androidx.navigation.NavDestination here = isResumed()
+                ? androidx.navigation.fragment.NavHostFragment.findNavController(this).getCurrentDestination() : null;
+        if (activity != null && activity.getSupportActionBar() != null && here != null
+                && here.getId() == R.id.navigation_home) {
             activity.getSupportActionBar().setTitle(monthFormat.format(viewModel.getHomeMonth().getTime()));
         }
         if (menu != null) {
