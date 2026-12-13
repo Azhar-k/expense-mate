@@ -77,6 +77,11 @@ final class RoomTransactionStore implements TransactionStore {
     }
 
     @Override
+    public LiveData<List<Transaction>> observe(List<Long> ids) {
+        return dao.getTransactions(ids);
+    }
+
+    @Override
     public LiveData<List<Transaction>> observeTransferLegs(String groupId) {
         return dao.getTransferLegs(groupId);
     }

@@ -248,9 +248,12 @@
     <string name="audit_empty_filtered">Nothing matches</string>
     <string name="audit_all">All</string>
     <string name="audit_more_hidden">Showing the newest %d. Search to reach older ones.</string>
-    <string name="audit_added">Added %1$s %2$s</string>
-    <string name="audit_changed">Changed %1$s %2$s</string>
-    <string name="audit_deleted">Deleted %1$s %2$s</string>
+    <string name="audit_added">Added %1$s: %2$s</string>
+    <string name="audit_changed">Changed %1$s: %2$s</string>
+    <string name="audit_deleted">Deleted %1$s: %2$s</string>
+    <string name="audit_added_id">Added %1$s #%2$s</string>
+    <string name="audit_changed_id">Changed %1$s #%2$s</string>
+    <string name="audit_deleted_id">Deleted %1$s #%2$s</string>
     <string name="audit_restored">Restored a backup</string>
     <string name="audit_yes">yes</string>
     <string name="audit_no">no</string>

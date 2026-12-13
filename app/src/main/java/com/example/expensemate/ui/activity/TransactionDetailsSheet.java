@@ -24,6 +24,7 @@ import com.example.expensemate.data.Transaction;
 import com.example.expensemate.data.Transfers;
 import com.example.expensemate.databinding.ItemAuditEntryBinding;
 import com.example.expensemate.databinding.SheetTransactionDetailsBinding;
+import com.example.expensemate.ui.audit.AuditNames;
 import com.example.expensemate.ui.audit.AuditText;
 import com.example.expensemate.ui.common.ExpandedSheet;
 import com.example.expensemate.ui.common.ReceiptStrip;
@@ -76,6 +77,7 @@ public class TransactionDetailsSheet extends ExpandedSheet {
     private final ReceiptStrip receipts = new ReceiptStrip(this, this::attachReceipt);
     private Context appContext;
     private AuditText auditText;
+    private final AuditNames historyNames = new AuditNames();
     private List<AuditEntry> history = new ArrayList<>();
     private boolean historyOpen;
     private boolean edited;
@@ -128,6 +130,7 @@ public class TransactionDetailsSheet extends ExpandedSheet {
         AppServices.get(app).receipts().forTransaction(requireArguments().getLong(ARG_ID))
                 .observe(getViewLifecycleOwner(), receipts::show);
         auditText = new AuditText(app);
+        auditText.setNames(historyNames);
         binding.tvHistory.setOnClickListener(v -> {
             historyOpen = !historyOpen;
             renderHistory();
@@ -145,6 +148,7 @@ public class TransactionDetailsSheet extends ExpandedSheet {
             }
             accountNames = names;
             this.accounts = accounts;
+            historyNames.setAccounts(accounts);
             render();
         });
         provider.get(FundViewModel.class).getAllFunds().observe(getViewLifecycleOwner(), funds -> {
@@ -154,6 +158,7 @@ public class TransactionDetailsSheet extends ExpandedSheet {
             }
             fundNames = names;
             this.funds = funds;
+            historyNames.setFunds(funds);
             render();
         });
         provider.get(CategoryViewModel.class).getAllCategories().observe(getViewLifecycleOwner(), list -> {
@@ -162,11 +167,13 @@ public class TransactionDetailsSheet extends ExpandedSheet {
         });
         provider.get(RecurringPaymentsViewModel.class).getRecurringPayments().observe(getViewLifecycleOwner(), list -> {
             bills = list;
+            historyNames.setBills(list);
             render();
         });
         loanViewModel = provider.get(LoanViewModel.class);
         loanViewModel.getLoans().observe(getViewLifecycleOwner(), list -> {
             loans = list;
+            historyNames.setLoans(list);
             render();
         });
         viewModel.getTransaction(requireArguments().getLong(ARG_ID)).observe(getViewLifecycleOwner(), row -> {

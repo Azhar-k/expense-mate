@@ -21,7 +21,12 @@ import com.example.expensemate.databinding.FragmentAuditLogBinding;
 import com.example.expensemate.databinding.ItemAuditBatchBinding;
 import com.example.expensemate.databinding.ItemAuditEntryBinding;
 import com.example.expensemate.domain.AuditService;
+import com.example.expensemate.viewmodel.AccountViewModel;
 import com.example.expensemate.viewmodel.AuditViewModel;
+import com.example.expensemate.viewmodel.CategoryViewModel;
+import com.example.expensemate.viewmodel.FundViewModel;
+import com.example.expensemate.viewmodel.LoanViewModel;
+import com.example.expensemate.viewmodel.RecurringPaymentsViewModel;
 import com.google.android.material.chip.Chip;
 
 import java.util.ArrayList;
@@ -38,6 +43,7 @@ public class AuditLogFragment extends Fragment {
     private AuditViewModel viewModel;
     private AuditText text;
     private final Adapter adapter = new Adapter();
+    private final AuditNames names = new AuditNames();
 
     @Nullable
     @Override
@@ -78,6 +84,34 @@ public class AuditLogFragment extends Fragment {
         });
 
         viewModel.getEntries().observe(getViewLifecycleOwner(), this::show);
+
+        // Each list that names rows redraws the cards as it arrives
+        text.setNames(names);
+        ViewModelProvider shared = new ViewModelProvider(requireActivity());
+        viewModel.getTransactions().observe(getViewLifecycleOwner(), list -> {
+            names.setTransactions(list);
+            adapter.notifyDataSetChanged();
+        });
+        shared.get(AccountViewModel.class).getAllAccounts().observe(getViewLifecycleOwner(), list -> {
+            names.setAccounts(list);
+            adapter.notifyDataSetChanged();
+        });
+        shared.get(FundViewModel.class).getAllFunds().observe(getViewLifecycleOwner(), list -> {
+            names.setFunds(list);
+            adapter.notifyDataSetChanged();
+        });
+        shared.get(CategoryViewModel.class).getAllCategories().observe(getViewLifecycleOwner(), list -> {
+            names.setCategories(list);
+            adapter.notifyDataSetChanged();
+        });
+        shared.get(RecurringPaymentsViewModel.class).getRecurringPayments().observe(getViewLifecycleOwner(), list -> {
+            names.setBills(list);
+            adapter.notifyDataSetChanged();
+        });
+        shared.get(LoanViewModel.class).getLoans().observe(getViewLifecycleOwner(), list -> {
+            names.setLoans(list);
+            adapter.notifyDataSetChanged();
+        });
     }
 
     private void addChip(@Nullable String table, String label) {
@@ -99,6 +133,7 @@ public class AuditLogFragment extends Fragment {
     }
 
     private void show(List<AuditEntry> entries) {
+        names.learn(entries);
         List<List<AuditEntry>> batches = new ArrayList<>();
         List<AuditEntry> batch = null;
         for (AuditEntry entry : entries) {

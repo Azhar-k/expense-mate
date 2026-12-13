@@ -69,6 +69,9 @@ public interface TransactionDao {
         @Query("SELECT * FROM transactions WHERE id = :id")
         Transaction getTransactionSync(long id);
 
+        @Query("SELECT * FROM transactions WHERE id IN (:ids)")
+        LiveData<List<Transaction>> getTransactions(List<Long> ids);
+
         /****************************************************************************************************/
         // Transfers: two rows that move money between funds, accounts or both, and are never income or spending
 

@@ -7,6 +7,8 @@ import androidx.annotation.Nullable;
 import com.example.expensemate.R;
 import com.example.expensemate.data.AuditEntry;
 import com.example.expensemate.util.Dates;
+import com.example.expensemate.util.Money;
+import com.example.expensemate.util.Periods;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -20,16 +22,26 @@ import java.util.Locale;
 
 /** Words for audit log entries: what changed, and each column's values in a form a person reads. */
 public final class AuditText {
-    /** Columns that say which row it is, shown for an added or deleted row, best first. */
-    private static final List<String> NAMING = Arrays.asList("name", "receiverName", "description", "amount",
-            "category", "displayName", "period");
-    private static final int NAMING_SHOWN = 3;
+    /** Columns that describe a row, shown for an added or deleted one, best first. */
+    private static final List<String> NAMING = Arrays.asList("name", "person", "receiverName", "description",
+            "amount", "category", "fundId", "accountId", "linkedRecurringPaymentId", "displayName", "counterparty",
+            "dueDay", "period");
+    private static final int NAMING_SHOWN = 5;
+    /** Columns holding money in the row's currency. */
+    private static final List<String> MONEY = Arrays.asList("amount", "returnedManually");
     private static final int LONGEST_VALUE = 60;
 
     private final Context context;
+    @Nullable
+    private AuditNames names;
 
     public AuditText(Context context) {
         this.context = context;
+    }
+
+    /** Where rows and the ids in their columns get their names; without it they stay ids. */
+    public void setNames(@Nullable AuditNames names) {
+        this.names = names;
     }
 
     public String table(String table) {
@@ -61,7 +73,7 @@ public final class AuditText {
         }
     }
 
-    /** "Changed transaction 42". */
+    /** "Changed transaction: Cafe · −₹120 · 5 Nov 2026", or "Changed transaction #42" when nothing names it. */
     public String title(AuditEntry entry) {
         if (AuditEntry.RESTORE.equals(entry.getAction())) {
             return context.getString(R.string.audit_restored);
@@ -77,8 +89,24 @@ public final class AuditText {
             default:
                 verb = R.string.audit_changed;
         }
-        return context.getString(verb, table(entry.getTableName()).toLowerCase(Locale.getDefault()),
-                entry.getRowKey());
+        String table = table(entry.getTableName()).toLowerCase(Locale.getDefault());
+        String name = rowName(entry);
+        return name != null ? context.getString(verb, table, name)
+                : context.getString(verb == R.string.audit_added ? R.string.audit_added_id
+                        : verb == R.string.audit_deleted ? R.string.audit_deleted_id : R.string.audit_changed_id,
+                        table, entry.getRowKey());
+    }
+
+    @Nullable
+    private String rowName(AuditEntry entry) {
+        String name = names != null ? names.row(entry.getTableName(), entry.getRowKey()) : null;
+        // An update records only the columns it changed, which do not name the row
+        if (name == null && !AuditEntry.UPDATE.equals(entry.getAction())) {
+            String values = AuditEntry.DELETE.equals(entry.getAction()) ? entry.getOldValues() : entry.getNewValues();
+            name = names != null ? names.fromRow(entry.getTableName(), parse(values))
+                    : AuditNames.fromValues(entry.getTableName(), parse(values));
+        }
+        return name;
     }
 
     /**
@@ -113,15 +141,16 @@ public final class AuditText {
         } else if (AuditEntry.UPDATE.equals(entry.getAction())) {
             for (Iterator<String> columns = now.keys(); columns.hasNext(); ) {
                 String column = columns.next();
-                lines.add(label(column) + ": " + value(column, old.opt(column)) + " → "
-                        + value(column, now.opt(column)));
+                String currency = currency(now, old);
+                lines.add(label(column) + ": " + value(column, old.opt(column), currency) + " → "
+                        + value(column, now.opt(column), currency));
             }
         } else {
             JSONObject row = AuditEntry.INSERT.equals(entry.getAction()) ? now : old;
             for (String column : NAMING) {
                 Object value = row.opt(column);
                 if (value != null && value != JSONObject.NULL && !String.valueOf(value).isEmpty()) {
-                    lines.add(label(column) + ": " + value(column, value));
+                    lines.add(label(column) + ": " + value(column, value, currency(row, null)));
                     if (lines.size() == NAMING_SHOWN) {
                         break;
                     }
@@ -151,19 +180,45 @@ public final class AuditText {
         return Dates.withTime(Dates.DAY_MONTH_YEAR).format(new Date(at));
     }
 
-    /** "receiverName" reads "Receiver name". */
+    /** "receiverName" reads "Receiver name", and "fundId", whose value shows as the fund's name, "Fund". */
     static String label(String column) {
+        if ("linkedRecurringPaymentId".equals(column)) {
+            return "Linked bill";
+        }
         String spaced = column.replaceAll("([a-z0-9])([A-Z])", "$1 $2").toLowerCase(Locale.ROOT);
         if (spaced.startsWith("is ")) {
             spaced = spaced.substring(3);
         }
+        if (AuditNames.referencedTable(column) != null && spaced.endsWith(" id")) {
+            spaced = spaced.substring(0, spaced.length() - 3);
+        }
         return spaced.isEmpty() ? column : Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
     }
 
-    /** Dates as dates, flags as yes or no, nothing as a dash, and long text cut short. */
     String value(String column, @Nullable Object value) {
+        return value(column, value, null);
+    }
+
+    /**
+     * Ids as the names they point at, money in its currency when the row says which, months as months, dates as
+     * dates, flags as yes or no, nothing as a dash, and long text cut short.
+     */
+    String value(String column, @Nullable Object value, @Nullable String currency) {
         if (value == null || value == JSONObject.NULL) {
             return "—";
+        }
+        if (value instanceof Number && currency != null && MONEY.contains(column)) {
+            return Money.format(((Number) value).doubleValue(), currency);
+        }
+        if (value instanceof Number && "period".equals(column)) {
+            return Periods.name(((Number) value).intValue());
+        }
+        String name = names != null ? names.reference(column, value) : null;
+        if (name != null) {
+            return name;
+        }
+        if (value instanceof Number && AuditNames.referencedTable(column) != null) {
+            return "#" + ((Number) value).longValue();
         }
         if (value instanceof Number && isFlag(column)) {
             return context.getString(((Number) value).longValue() != 0 ? R.string.audit_yes : R.string.audit_no);
@@ -183,6 +238,16 @@ public final class AuditText {
         String lower = column.toLowerCase(Locale.ROOT);
         return lower.equals("date") || lower.endsWith("date") || lower.endsWith("at") || lower.endsWith("on")
                 || lower.endsWith("time");
+    }
+
+    /** The currency a row records, from its new values or else its old ones. */
+    @Nullable
+    private static String currency(JSONObject row, @Nullable JSONObject other) {
+        String currency = row.optString("currency", "");
+        if (currency.isEmpty() && other != null) {
+            currency = other.optString("currency", "");
+        }
+        return currency.isEmpty() || "null".equals(currency) ? null : currency;
     }
 
     private static JSONObject parse(@Nullable String json) {

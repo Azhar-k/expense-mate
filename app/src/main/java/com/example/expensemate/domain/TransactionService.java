@@ -20,6 +20,9 @@ public interface TransactionService {
 
     LiveData<Transaction> get(long id);
 
+    /** The rows that still exist among the ids, in no particular order. */
+    LiveData<List<Transaction>> get(List<Long> ids);
+
     /** Every transaction, oldest first, for exporting. Blocks. */
     List<Transaction> findAllOldestFirst();
 

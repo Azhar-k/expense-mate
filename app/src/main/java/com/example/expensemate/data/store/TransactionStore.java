@@ -38,6 +38,9 @@ public interface TransactionStore {
 
     LiveData<Transaction> observe(long id);
 
+    /** The rows that still exist among the ids, in no particular order. */
+    LiveData<List<Transaction>> observe(List<Long> ids);
+
     LiveData<List<Transaction>> observeTransferLegs(String groupId);
 
     /** Both sides of a transfer share one date, so a range finds both. */
