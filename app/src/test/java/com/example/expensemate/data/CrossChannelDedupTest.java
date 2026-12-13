@@ -154,8 +154,12 @@ public class CrossChannelDedupTest {
         for (Transaction saved : rows()) {
             assertEquals(TransactionKeys.SOURCE_EMAIL_NOTIFICATION, saved.getAlsoSeenVia());
         }
-        // A third email has no message left to pair with
-        assertTrue(capture.recordIfNew(email("Rs.1250.00 spent on your card ending 4321 (3)", T0 + 32 * MINUTE)));
+        // A third email has no message left to pair with, so it reads as a bank's second email for a
+        // payment already recorded; a third real payment with no message of its own is lost this way
+        assertFalse(capture.recordIfNew(email("Rs.1250.00 spent on your card ending 4321 (3)", T0 + 32 * MINUTE)));
+        assertEquals(2, rows().size());
+        // Past the repeat window it is a payment of its own
+        assertTrue(capture.recordIfNew(email("Rs.1250.00 spent on your card ending 4321 (4)", T0 + 75 * MINUTE)));
         assertEquals(3, rows().size());
     }
 
@@ -176,6 +180,54 @@ public class CrossChannelDedupTest {
         assertTrue(capture.recordIfNew(sms("Rs.1250.00 spent on Card XX4321 at SHOP. Avl bal 3750", T0 + MINUTE)));
         assertEquals(2, rows().size());
         assertNull(rows().get(0).getAlsoSeenVia());
+    }
+
+    // ICICI sends a card alert and then a standing instruction notice for one card payment
+    private static final String ALERT = "Your ICICI Bank Credit Card XX0012 has been used for a transaction of "
+            + "INR 299.00 on Dec 13, 2026 at 11:20:27. Info: GOOGLEPLAY.";
+    private static final String NOTICE = "We have successfully processed your payment of INR 299.00 towards Google "
+            + "Play, through your ICICI Bank Credit Card XX0012.";
+
+    private static Transaction icici(String body, String source, long time) {
+        return row(299, body, "GOOGLEPLAY", source, time);
+    }
+
+    @Test
+    public void smsThenTwoEmails_isOneRow() {
+        assertTrue(capture.recordIfNew(icici("INR 299.00 spent using ICICI Bank Card XX0012 on 13-Dec-26 on GOOGLEPLAY.",
+                TransactionKeys.SOURCE_SMS_BROADCAST, T0)));
+        assertFalse(capture.recordIfNew(icici(ALERT, TransactionKeys.SOURCE_EMAIL_NOTIFICATION, T0 + 20_000)));
+        assertFalse(capture.recordIfNew(icici(NOTICE, TransactionKeys.SOURCE_EMAIL_NOTIFICATION, T0 + 54_000)));
+        assertEquals(1, rows().size());
+    }
+
+    @Test
+    public void twoEmailsWithoutAMessage_isOneRow() {
+        assertTrue(capture.recordIfNew(icici(ALERT, TransactionKeys.SOURCE_EMAIL_NOTIFICATION, T0)));
+        assertFalse(capture.recordIfNew(icici(NOTICE, TransactionKeys.SOURCE_EMAIL_NOTIFICATION, T0 + 34_000)));
+        assertEquals(1, rows().size());
+    }
+
+    @Test
+    public void sameCardEmailsHalfAnHourApart_areTwoPayments() {
+        assertTrue(capture.recordIfNew(icici(ALERT, TransactionKeys.SOURCE_EMAIL_NOTIFICATION, T0)));
+        assertTrue(capture.recordIfNew(icici(NOTICE, TransactionKeys.SOURCE_EMAIL_NOTIFICATION, T0 + 31 * MINUTE)));
+        assertEquals(2, rows().size());
+    }
+
+    @Test
+    public void emailsWithDifferentReferences_areTwoPayments() {
+        assertTrue(capture.recordIfNew(email(EMAIL, T0)));
+        assertTrue(capture.recordIfNew(email(EMAIL.replace("512345678901", "512345678999"), T0 + MINUTE)));
+        assertEquals(2, rows().size());
+    }
+
+    @Test
+    public void emailsForDifferentCards_areTwoPayments() {
+        assertTrue(capture.recordIfNew(icici(ALERT, TransactionKeys.SOURCE_EMAIL_NOTIFICATION, T0)));
+        assertTrue(capture.recordIfNew(icici(ALERT.replace("XX0012", "XX7777"), TransactionKeys.SOURCE_EMAIL_NOTIFICATION,
+                T0 + MINUTE)));
+        assertEquals(2, rows().size());
     }
 
     @Test

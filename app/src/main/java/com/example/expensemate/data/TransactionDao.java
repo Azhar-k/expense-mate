@@ -255,6 +255,15 @@ public interface TransactionDao {
         List<Transaction> findCrossChannelCandidates(String transactionType, long amountCents, long fromTime,
                         long toTime, long aroundTime, List<String> emailSources, boolean fromEmail);
 
+        // Rows of this amount and direction that already hold an email copy, saved from it or with it
+        // folded in, nearest in time first
+        @Query("SELECT * FROM transactions WHERE transactionType = :transactionType " +
+                        "AND ROUND(amount * 100) = :amountCents AND messageTime BETWEEN :fromTime AND :toTime " +
+                        "AND (source IN (:emailSources) OR alsoSeenVia IN (:emailSources)) " +
+                        "ORDER BY ABS(messageTime - :aroundTime)")
+        List<Transaction> findRowsWithEmail(String transactionType, long amountCents, long fromTime, long toTime,
+                        long aroundTime, List<String> emailSources);
+
         @Query("UPDATE transactions SET alsoSeenVia = :source, alsoSeenKey = :dedupKey WHERE id = :id")
         void setAlsoSeen(long id, String source, String dedupKey);
 

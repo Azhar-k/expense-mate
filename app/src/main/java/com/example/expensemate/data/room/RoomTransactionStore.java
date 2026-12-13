@@ -167,6 +167,12 @@ final class RoomTransactionStore implements TransactionStore {
     }
 
     @Override
+    public List<Transaction> findRowsWithEmail(String transactionType, long amountCents, long fromTime, long toTime,
+            long aroundTime) {
+        return dao.findRowsWithEmail(transactionType, amountCents, fromTime, toTime, aroundTime, EMAIL_SOURCES);
+    }
+
+    @Override
     public void setAlsoSeen(long id, String source, String dedupKey) {
         dao.setAlsoSeen(id, source, dedupKey);
     }

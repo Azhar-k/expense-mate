@@ -106,8 +106,14 @@ public class RcsNotificationListenerService extends NotificationListenerService 
             String body = EmailAlerts.body(extras.getCharSequence(Notification.EXTRA_TEXT),
                     extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
             if (sender != null && body != null && EmailAlerts.looksLikeAlert(body)) {
+                Log.d(TAG, "Gmail: reading an alert from " + sender + " (" + body.length() + " chars)");
                 executorService.execute(() -> processBody(body, sender, new Date(messageTime),
                         TransactionKeys.SOURCE_EMAIL_NOTIFICATION));
+            } else {
+                // Says why without the email's text, so a missed alert can be traced
+                Log.d(TAG, "Gmail: ignored a notification from " + sender + ": "
+                        + (body == null ? "no text" : "no masked account or payment reference in "
+                        + body.length() + " chars"));
             }
         }
     }

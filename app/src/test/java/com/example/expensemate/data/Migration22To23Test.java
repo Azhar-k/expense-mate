@@ -34,7 +34,7 @@ public class Migration22To23Test {
         AppDatabase database = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase.class,
                         file.getPath())
                 .addMigrations(AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20,
-                        AppDatabase.MIGRATION_20_21, AppDatabase.MIGRATION_21_22, AppDatabase.MIGRATION_22_23)
+                        AppDatabase.MIGRATION_20_21, AppDatabase.MIGRATION_21_22, AppDatabase.MIGRATION_22_23, AppDatabase.MIGRATION_23_24)
                 .allowMainThreadQueries()
                 .build();
         try {

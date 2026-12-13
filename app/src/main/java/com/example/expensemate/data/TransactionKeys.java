@@ -32,6 +32,9 @@ public final class TransactionKeys {
     public static final long DUPLICATE_WINDOW_MS = 15 * 60 * 1000;
     // A bank's email can come hours after its SMS for the same payment.
     public static final long CROSS_CHANNEL_WINDOW_MS = 6 * 60 * 60 * 1000;
+    // A bank's second email for one payment, such as ICICI's standing instruction notice after its
+    // card alert, comes within minutes.
+    public static final long EMAIL_REPEAT_WINDOW_MS = 30 * 60 * 1000;
     // A reference number names one payment, so it may match across a longer gap.
     public static final long REFERENCE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 

@@ -60,6 +60,27 @@ public class MessagePatternsTest {
                 + "161 trips left. NHAI Helpline no.-1033 - IDFC FIRST Bank"));
     }
 
+    // As Gmail's notification gives it: the subject, then the start of the email
+    private static final String ICICI_CARD_EMAIL = "Transaction alert for your ICICI Bank Credit Card\n"
+            + "Dear Customer, \nYour ICICI Bank Credit Card XX0012 has been used for a transaction of INR 299.00 on "
+            + "Dec 13, 2026 at 11:20:27. Info: GOOGLEPLAY. \nThe Available Credit Limit on your card is "
+            + "INR 3,45,248.70 and Total Credit Limit is INR 5,00,000.00.";
+
+    @Test
+    public void iciciCardAlertEmailIsRead() {
+        Transaction t = readWithShipped(ICICI_CARD_EMAIL);
+        assertEquals("DEBIT", t.getTransactionType());
+        assertEquals(299.0, t.getAmount(), 0.001);
+        assertEquals("GOOGLEPLAY", t.getReceiverName());
+    }
+
+    @Test
+    public void iciciCardAlertEmailKeepsAMerchantWithADot() {
+        Transaction t = readWithShipped(ICICI_CARD_EMAIL.replace("Info: GOOGLEPLAY.", "Info: AMAZON.IN."));
+        assertEquals("AMAZON.IN", t.getReceiverName());
+        assertEquals(1250.5, readWithShipped(ICICI_CARD_EMAIL.replace("INR 299.00", "INR 1,250.50")).getAmount(), 0.001);
+    }
+
     @Test
     public void namedGroupsGiveTheAmountAndMerchant() {
         MessagePattern pattern = new MessagePattern("UK", "DEBIT",

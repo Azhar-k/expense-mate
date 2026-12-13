@@ -88,6 +88,13 @@ public interface TransactionStore {
     List<Transaction> findCrossChannelCandidates(String transactionType, long amountCents, long fromTime,
             long toTime, long aroundTime, boolean fromEmail);
 
+    /**
+     * Rows of this amount and direction in the time range that already hold an email copy, whether the
+     * row was saved from the email or the email was folded into it, nearest to {@code aroundTime} first.
+     */
+    List<Transaction> findRowsWithEmail(String transactionType, long amountCents, long fromTime, long toTime,
+            long aroundTime);
+
     /** Records that another channel reported this row's payment too, and the copy's message key. */
     void setAlsoSeen(long id, String source, String dedupKey);
 
