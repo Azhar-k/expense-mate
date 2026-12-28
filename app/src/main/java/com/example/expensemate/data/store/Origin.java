@@ -8,6 +8,8 @@ public enum Origin {
     CAPTURE,
     /** Replaced by a backup. */
     RESTORE,
+    /** An AI assistant the user linked, such as Claude. */
+    ASSISTANT,
     /** The app on its own, such as filling in what a new install needs. */
     SYSTEM
 }

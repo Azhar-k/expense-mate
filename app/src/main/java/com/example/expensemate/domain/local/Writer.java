@@ -11,24 +11,27 @@ import java.util.function.Supplier;
 final class Writer {
     private final UnitOfWork unitOfWork;
     private final Executor executor;
+    private final Origin asker;
 
-    Writer(UnitOfWork unitOfWork, Executor executor) {
+    /** @param asker who the changes come from, unless a call says otherwise */
+    Writer(UnitOfWork unitOfWork, Executor executor, Origin asker) {
         this.unitOfWork = unitOfWork;
         this.executor = executor;
+        this.asker = asker;
     }
 
-    /** A change someone made in the app. */
+    /** A change whoever these services work for asked for. */
     CompletableFuture<Void> run(Runnable work) {
-        return run(Origin.USER, work);
+        return run(asker, work);
     }
 
     CompletableFuture<Void> run(Origin origin, Runnable work) {
         return CompletableFuture.runAsync(() -> unitOfWork.run(origin, work), executor);
     }
 
-    /** A change someone made in the app. */
+    /** A change whoever these services work for asked for. */
     <T> CompletableFuture<T> call(Supplier<T> work) {
-        return call(Origin.USER, work);
+        return call(asker, work);
     }
 
     <T> CompletableFuture<T> call(Origin origin, Supplier<T> work) {

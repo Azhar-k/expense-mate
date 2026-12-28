@@ -1,5 +1,6 @@
 package com.example.expensemate.domain.local;
 
+import com.example.expensemate.data.store.Origin;
 import com.example.expensemate.data.store.Stores;
 import com.example.expensemate.domain.AccountService;
 import com.example.expensemate.domain.AuditService;
@@ -32,7 +33,15 @@ public final class LocalServices implements Services {
 
     /** @param executor runs the writes; pass a direct executor to finish them on the calling thread */
     public LocalServices(Stores stores, Executor executor) {
-        Writer writer = new Writer(stores.unitOfWork(), executor);
+        this(stores, executor, Origin.USER);
+    }
+
+    /**
+     * @param asker who the changes come from in the audit log. Services for different askers over the same data
+     *              need the same stores and executor, so their writes stay in one queue
+     */
+    public LocalServices(Stores stores, Executor executor, Origin asker) {
+        Writer writer = new Writer(stores.unitOfWork(), executor, asker);
         TransactionRules rules = new TransactionRules(stores.funds(), stores.accounts(), stores.categories(),
                 stores.counterpartyCategories(), stores.bills(), stores.transactions());
         transactions = new LocalTransactionService(stores.transactions(), rules, writer);

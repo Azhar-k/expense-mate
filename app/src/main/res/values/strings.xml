@@ -257,6 +257,7 @@
     <string name="audit_no">no</string>
     <string name="audit_origin_user">You</string>
     <string name="audit_origin_capture">From a bank message</string>
+    <string name="audit_origin_assistant">Linked assistant</string>
     <string name="audit_origin_restore">Backup restore</string>
     <string name="audit_origin_system">The app</string>
     <string name="audit_table_transaction">Transaction</string>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_title">Claude access (test)</string>
+    <string name="link_explain">Lets Claude read your transactions and totals, and add transactions. What it reads passes through the relay below and goes to Anthropic. The text of your bank messages never leaves this phone. It works while the app is locked, and each request shows a notification.</string>
+    <string name="link_url">Relay address</string>
+    <string name="link_code_button">Get a link code</string>
+    <string name="link_check">Check for requests now</string>
+    <string name="link_off">Turn off and unlink</string>
+    <string name="link_code">In Claude, add a custom connector with this address:\n%1$s/mcp\n\nThen enter this code within 5 minutes:\n%2$s</string>
+    <string name="link_state_off">Off</string>
+    <string name="link_state_on">On. Wake-up by push: %1$s</string>
+    <string name="link_push_ready">ready</string>
+    <string name="link_push_missing">not set up, so use Check now</string>
+    <string name="link_bad_url">Enter the relay\'s https address</string>
+    <string name="link_needs_notifications">Allow notifications first, so you can see what Claude does</string>
+    <string name="link_working">Working…</string>
+    <string name="link_failed">That did not work (%1$s)</string>
+    <string name="link_off_failed">Turned off on this phone, but the relay could not be told (%1$s). Tap again when you are online.</string>
+</resources>

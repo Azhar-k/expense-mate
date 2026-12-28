@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "expense-mate-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "vars": {
+    // The address Claude is given, without a path. Set it to the deployed address before deploying.
+    "PUBLIC_URL": "http://localhost:8787",
+    "ANSWER_TIMEOUT_MS": "30000"
+  },
+  // `wrangler deploy` creates the namespace the first time
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "PHONES", "class_name": "Phone" },
+      { "name": "LINK_CODES", "class_name": "LinkCodes" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Phone", "LinkCodes"] }],
+  "ratelimits": [
+    { "name": "NEW_PHONES", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "CODE_TRIES", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+  ],
+  // Requests and results are never logged; see log() in src/log.ts
+  "observability": { "enabled": true }
+}

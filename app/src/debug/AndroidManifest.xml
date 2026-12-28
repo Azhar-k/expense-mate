@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claude access while it is being tried out. None of this is in release builds. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application android:networkSecurityConfig="@xml/debug_network">
+        <activity
+            android:name=".assistant.LinkActivity"
+            android:exported="true"
+            android:label="@string/link_title"
+            android:taskAffinity=".link"
+            android:theme="@style/Theme.ExpenseMate">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".assistant.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Stands in for a push on an emulator. Only adb holds DUMP:
+             adb shell am broadcast -n com.example.expensemate/.assistant.WakeReceiver -->
+        <receiver
+            android:name=".assistant.WakeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

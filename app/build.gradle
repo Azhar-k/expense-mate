@@ -8,6 +8,14 @@ if (keystoreFile.exists()) {
     keystoreFile.withInputStream { keystore.load(it) }
 }
 
+// Claude access is in debug builds only for now. Both settings are optional; see relay/README.md
+def localSettings = new Properties()
+if (rootProject.file('local.properties').exists()) {
+    rootProject.file('local.properties').withInputStream { localSettings.load(it) }
+}
+def firebaseFile = file('google-services.json')
+def firebase = firebaseFile.exists() ? new groovy.json.JsonSlurper().parse(firebaseFile) : null
+
 android {
     namespace 'com.example.expensemate'
     compileSdkVersion 'android-36.1'
@@ -35,6 +43,17 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField 'String', 'RELAY_URL', "\"${localSettings.getProperty('relay.url', '')}\""
+            if (firebase != null) {
+                // The names Firebase looks for at startup, which its Gradle plugin would otherwise write
+                def client = firebase.client.find { it.client_info.android_client_info.package_name == 'com.example.expensemate' }
+                resValue 'string', 'google_app_id', client.client_info.mobilesdk_app_id
+                resValue 'string', 'gcm_defaultSenderId', firebase.project_info.project_number
+                resValue 'string', 'google_api_key', client.api_key[0].current_key
+                resValue 'string', 'project_id', firebase.project_info.project_id
+            }
+        }
         release {
             if (keystoreFile.exists()) {
                 signingConfig signingConfigs.release
@@ -96,6 +115,9 @@ dependencies {
 
     // Scheduled backups
     implementation 'androidx.work:work-runtime:2.10.0'
+
+    // Wakes the debug build when Claude asks for something. 26 needs a newer Kotlin than Room 2.6 can read
+    debugImplementation 'com.google.firebase:firebase-messaging:25.1.3'
 
     // App lock with the phone's fingerprint or screen lock
     implementation 'androidx.biometric:biometric:1.1.0'

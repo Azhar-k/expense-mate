@@ -167,6 +167,8 @@ public final class AuditText {
                 return context.getString(R.string.audit_origin_user);
             case "CAPTURE":
                 return context.getString(R.string.audit_origin_capture);
+            case "ASSISTANT":
+                return context.getString(R.string.audit_origin_assistant);
             case "RESTORE":
                 return context.getString(R.string.audit_origin_restore);
             case "SYSTEM":
