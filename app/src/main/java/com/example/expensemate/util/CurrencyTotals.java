@@ -1,6 +1,11 @@
 package com.example.expensemate.util;
 
+import androidx.annotation.Nullable;
+
+import com.example.expensemate.data.Balance;
+
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -9,6 +14,17 @@ import java.util.Map;
  */
 public final class CurrencyTotals {
     private final Map<String, Double> amounts = new HashMap<>();
+
+    /** What each fund, or each account, holds. */
+    public static Map<Long, CurrencyTotals> byId(@Nullable List<Balance> balances) {
+        Map<Long, CurrencyTotals> totals = new HashMap<>();
+        if (balances != null) {
+            for (Balance balance : balances) {
+                totals.computeIfAbsent(balance.id, id -> new CurrencyTotals()).add(balance.currency, balance.balance);
+            }
+        }
+        return totals;
+    }
 
     public CurrencyTotals add(String currency, double amount) {
         String code = currency != null ? currency : Currencies.LEGACY;

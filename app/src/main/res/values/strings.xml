@@ -192,9 +192,6 @@
     <string name="loan_details_mark_as_returned">Mark as returned</string>
     <string name="loan_details_delete">Delete</string>
     <string name="loan_details_edit">Edit</string>
-    <string name="transaction_details_category">Category</string>
-    <string name="transaction_details_fund">Fund</string>
-    <string name="transaction_details_account">Account</string>
     <string name="transaction_details_money_lent">Money lent</string>
     <string name="transaction_details_unlink">Unlink</string>
     <string name="transaction_details_count_in_summary">Count in summary</string>
@@ -207,12 +204,13 @@
     <string name="transaction_form_transfer">Transfer</string>
     <string name="transaction_form_enter_an_amount_above_zero">Enter an amount above zero</string>
     <string name="transaction_form_amount_received">Amount received</string>
-    <string name="transaction_form_more_details">More details</string>
     <string name="transaction_form_paste_message">Paste a message</string>
     <string name="transaction_form_make_pattern">Make a pattern from it</string>
     <string name="home_add_copied_message">Add the message you copied?</string>
     <string name="home_dismiss_copied_message">Not now</string>
     <string name="pasted_messages_hint">Tap one to check it and add it.</string>
+    <string name="picker_search">Search</string>
+    <string name="picker_none">Nothing matches.</string>
     <string name="transaction_form_paid_to">Paid to</string>
     <string name="transaction_form_note">Note</string>
     <string name="transaction_form_linked_bill">Linked bill</string>

@@ -95,14 +95,15 @@ Open the project in Android Studio and press Run with the `Pixel_7_Pro` device s
   Delete by coordinates (`bash $D tap 1283 2644` on this AVD). The restored row also takes a moment to appear.
 - **Coordinates go stale after any navigation.** `back` resets list scroll; reusing old coordinates long-pressed the
   wrong account and made it the default. Re-`find` before tapping.
-- **Horizontal chip rows** (categories, accounts in the sheets) only show visible chips in `dump`. Swipe the row
+- **Choosing a category, fund or account in a sheet**: tap its row (`id pickCategory`, `pickFund`, `pickAccount`), wait 2 s,
+  then `text` the choice in the picker that opens.
+- **Horizontal chip rows** (funds and accounts on Home) only show visible chips in `dump`. Swipe the row
   itself, e.g. `bash $D swipe 1300 1595 100 1595`, using the y from `dump`. Never swipe right from the screen's left
   edge: that is the system back/feed gesture and leaves the app.
 - **Two `back`s from a sheet exit the app** (the first closes the sheet).
 - **The Bills tab's Add creates a bill**, not a transaction; add transactions from Home or Activity.
 - **The default account's long-press menu has no "Set as default"**; only Edit and Delete.
-- **A row that needs review shows no checked category chip.** Its current category is the first chip in the details
-  sheet; the check only appears once a category is chosen.
+- **A row that needs review shows "Category · tap to confirm" in the details sheet** until a category is picked, even the same one.
 - **No `sqlite3`** on the device or in Git Bash; verify through the UI (Home totals, Activity pills, details sheet).
 
 ## Troubleshooting

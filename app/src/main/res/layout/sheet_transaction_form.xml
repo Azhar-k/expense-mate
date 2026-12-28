@@ -67,7 +67,19 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
+        <!-- Fills the form from a bank message on the clipboard -->
+        <Button
+            android:id="@+id/btnPaste"
+            style="@style/Widget.Material3.Button.TextButton.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:text="@string/transaction_form_paste_message"
+            android:visibility="gone"
+            app:icon="@drawable/ic_sms"
+            app:iconSize="16dp" />
+
+        <com.example.expensemate.ui.common.SegmentGroup
             android:id="@+id/typeToggle"
             style="@style/Widget.ExpenseMate.SegmentGroup"
             android:layout_width="match_parent"
@@ -106,7 +118,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/transaction_form_transfer" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+        </com.example.expensemate.ui.common.SegmentGroup>
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -152,122 +164,81 @@
             android:textColor="@color/alert"
             android:visibility="gone" />
 
-        <include
-            android:id="@+id/pickCategory"
-            layout="@layout/item_chip_picker"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="-20dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="-20dp" />
-
-        <include
-            android:id="@+id/pickFund"
-            layout="@layout/item_chip_picker"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="-20dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="-20dp" />
-
-        <include
-            android:id="@+id/pickAccount"
-            layout="@layout/item_chip_picker"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="-20dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="-20dp" />
-
+        <!-- What it is for and where the money is; which rows show depends on the kind -->
         <LinearLayout
-            android:id="@+id/groupTransfer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="-20dp"
-            android:layout_marginEnd="-20dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_field_group"
+            android:clipToOutline="true"
+            android:divider="@drawable/divider_row"
             android:orientation="vertical"
-            android:visibility="gone">
+            android:showDividers="middle">
+
+            <include
+                android:id="@+id/pickCategory"
+                layout="@layout/item_pick_row" />
+
+            <include
+                android:id="@+id/pickFund"
+                layout="@layout/item_pick_row" />
 
             <include
                 android:id="@+id/pickFromFund"
-                layout="@layout/item_chip_picker"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" />
+                layout="@layout/item_pick_row" />
 
             <include
                 android:id="@+id/pickToFund"
-                layout="@layout/item_chip_picker"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" />
+                layout="@layout/item_pick_row" />
 
             <include
                 android:id="@+id/pickFromAccount"
-                layout="@layout/item_chip_picker"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" />
+                layout="@layout/item_pick_row" />
 
             <include
                 android:id="@+id/pickToAccount"
-                layout="@layout/item_chip_picker"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" />
+                layout="@layout/item_pick_row" />
 
-            <!-- Only when the two accounts hold different currencies: what arrived on the other side -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilReceived"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="20dp"
-                android:hint="@string/transaction_form_amount_received"
-                android:visibility="gone">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etReceived"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:importantForAutofill="no"
-                    android:inputType="numberDecimal" />
-            </com.google.android.material.textfield.TextInputLayout>
+            <include
+                android:id="@+id/pickAccount"
+                layout="@layout/item_pick_row" />
         </LinearLayout>
 
-        <com.google.android.material.chip.ChipGroup
+        <!-- Only when the two accounts hold different currencies: what arrived on the other side -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilReceived"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            app:chipSpacingHorizontal="8dp"
-            app:chipSpacingVertical="0dp">
+            android:layout_marginTop="12dp"
+            android:hint="@string/transaction_form_amount_received"
+            android:visibility="gone">
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipDate"
-                style="@style/Widget.ExpenseMate.FormAction"
-                android:layout_width="wrap_content"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etReceived"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:chipIcon="@drawable/ic_calendar" />
+                android:importantForAutofill="no"
+                android:inputType="numberDecimal" />
+        </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipMore"
-                style="@style/Widget.ExpenseMate.FormAction"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:chipIcon="@drawable/ic_add"
-                android:text="@string/transaction_form_more_details" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_field_group"
+            android:clipToOutline="true"
+            android:divider="@drawable/divider_row"
+            android:orientation="vertical"
+            android:showDividers="middle">
 
-            <!-- Fills the form from a bank message on the clipboard -->
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipPaste"
-                style="@style/Widget.ExpenseMate.FormAction"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:visibility="gone"
-                app:chipIcon="@drawable/ic_sms"
-                android:text="@string/transaction_form_paste_message" />
-        </com.google.android.material.chip.ChipGroup>
+            <include
+                android:id="@+id/rowDate"
+                layout="@layout/item_pick_row" />
+
+            <include
+                android:id="@+id/rowMore"
+                layout="@layout/item_pick_row" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/groupMore"
@@ -280,7 +251,7 @@
                 android:id="@+id/tilReceiver"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="12dp"
                 android:hint="@string/transaction_form_paid_to">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -317,11 +288,11 @@
                     android:layout_height="wrap_content"
                     android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
-        </LinearLayout>
 
-        <include
-            android:id="@+id/receipts"
-            layout="@layout/view_receipts" />
+            <include
+                android:id="@+id/receipts"
+                layout="@layout/view_receipts" />
+        </LinearLayout>
 
         <Button
             android:id="@+id/btnSave"

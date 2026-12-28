@@ -4,7 +4,6 @@ import android.content.Context;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,6 +26,8 @@ import com.example.expensemate.data.TransactionKeys;
 import com.example.expensemate.data.Transfers;
 import com.example.expensemate.databinding.SheetTransactionFormBinding;
 import com.example.expensemate.ui.common.ExpandedSheet;
+import com.example.expensemate.ui.common.PickRow;
+import com.example.expensemate.ui.common.PickerSheet;
 import com.example.expensemate.ui.common.Pickers;
 import com.example.expensemate.ui.common.ReceiptStrip;
 import com.example.expensemate.ui.sms.MessagePaste;
@@ -34,6 +35,7 @@ import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.util.BillLedger;
 import com.example.expensemate.util.Bills;
 import com.example.expensemate.util.Currencies;
+import com.example.expensemate.util.CurrencyTotals;
 import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 import com.example.expensemate.util.Receipts;
@@ -42,7 +44,6 @@ import com.example.expensemate.viewmodel.CategoryViewModel;
 import com.example.expensemate.viewmodel.FundViewModel;
 import com.example.expensemate.viewmodel.RecurringPaymentsViewModel;
 import com.example.expensemate.viewmodel.TransactionViewModel;
-import com.google.android.material.chip.Chip;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -85,13 +86,19 @@ public class TransactionFormSheet extends ExpandedSheet {
 
     private final Calendar date = Calendar.getInstance();
     private final SimpleDateFormat dateFormat = Dates.withTime(Dates.DAY_MONTH_YEAR);
+    private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
     // What the money is for, and where it is; transfers have both on each side
-    private AccountChips fund;
-    private AccountChips account;
-    private AccountChips fromFund;
-    private AccountChips toFund;
-    private AccountChips fromAccount;
-    private AccountChips toAccount;
+    private PickRow<String> category;
+    private PickRow<Long> fund;
+    private PickRow<Long> account;
+    private PickRow<Long> fromFund;
+    private PickRow<Long> toFund;
+    private PickRow<Long> fromAccount;
+    private PickRow<Long> toAccount;
+    private List<Fund> funds = new ArrayList<>();
+    private List<Account> accounts = new ArrayList<>();
+    private Map<Long, CurrencyTotals> fundBalances; // Null until they are known
+    private Map<Long, CurrencyTotals> accountBalances;
     private List<Category> categories = new ArrayList<>();
     private List<RecurringPayment> bills = new ArrayList<>();
     private BillLedger billLedger = BillLedger.EMPTY;
@@ -219,12 +226,14 @@ public class TransactionFormSheet extends ExpandedSheet {
         FundViewModel fundViewModel = provider.get(FundViewModel.class);
         CategoryViewModel categoryViewModel = provider.get(CategoryViewModel.class);
 
-        fund = new AccountChips(binding.pickFund, "Fund");
-        account = new AccountChips(binding.pickAccount, "Account");
-        fromFund = new AccountChips(binding.pickFromFund, "From fund");
-        toFund = new AccountChips(binding.pickToFund, "To fund");
-        fromAccount = new AccountChips(binding.pickFromAccount, "From account");
-        toAccount = new AccountChips(binding.pickToAccount, "To account");
+        category = PickRow.category(binding.pickCategory);
+        category.setOnPick(name -> selectedCategory = name);
+        fund = PickRow.fund(binding.pickFund, "Fund");
+        account = PickRow.account(binding.pickAccount, "Account");
+        fromFund = PickRow.fund(binding.pickFromFund, "From fund");
+        toFund = PickRow.fund(binding.pickToFund, "To fund");
+        fromAccount = PickRow.account(binding.pickFromAccount, "From account");
+        toAccount = PickRow.account(binding.pickToAccount, "To account");
         account.setOnChange(this::onCurrencyChanged);
         fromAccount.setOnChange(this::onCurrencyChanged);
         toAccount.setOnChange(this::onCurrencyChanged);
@@ -243,10 +252,6 @@ public class TransactionFormSheet extends ExpandedSheet {
                 updateSaveLabel();
             }
         });
-        binding.pickCategory.tvLabel.setText("Category");
-        // A category can be left empty, so tapping the chosen one clears it
-        binding.pickCategory.chips.setSelectionRequired(false);
-
         // Two sheets in one: expense or income, or a move or transfer. An edit is put in the right one once it loads
         showPairChoices(isPairSheet());
         boolean income = getArguments() != null && "CREDIT".equals(getArguments().getString(ARG_TYPE));
@@ -256,16 +261,17 @@ public class TransactionFormSheet extends ExpandedSheet {
                 onTypeChanged();
             }
         });
-        binding.chipDate.setText(dateFormat.format(date.getTime()));
-        binding.chipDate.setOnClickListener(v -> Pickers.pickDateTime(getChildFragmentManager(), date,
+        binding.rowDate.ivIcon.setImageResource(R.drawable.ic_calendar);
+        binding.rowDate.tvLabel.setText("Date");
+        showDate();
+        binding.rowDate.getRoot().setOnClickListener(v -> Pickers.pickDateTime(getChildFragmentManager(), date,
                 () -> {
-                    binding.chipDate.setText(dateFormat.format(date.getTime()));
+                    showDate();
                     showBills();
                 }));
-        binding.chipMore.setOnClickListener(v -> {
-            binding.groupMore.setVisibility(View.VISIBLE);
-            binding.chipMore.setVisibility(View.GONE);
-        });
+        binding.rowMore.ivIcon.setImageResource(R.drawable.ic_add);
+        binding.rowMore.tvValue.setText("More details");
+        binding.rowMore.getRoot().setOnClickListener(v -> showMore());
         appContext = requireContext().getApplicationContext();
         receiptStrip.bind(binding.receipts, this::removeReceipt);
         receiptStrip.setVisible(!isPairMode());
@@ -296,18 +302,17 @@ public class TransactionFormSheet extends ExpandedSheet {
             binding.etAmount.setText(Money.plain(args.getDouble(ARG_AMOUNT)));
         }
         showMessage(args);
-        binding.chipPaste.setVisibility(!isEditing() && !isPairSheet() && !isFromMessage() ? View.VISIBLE : View.GONE);
-        binding.chipPaste.setOnClickListener(v -> {
+        binding.btnPaste.setVisibility(!isEditing() && !isPairSheet() && !isFromMessage() ? View.VISIBLE : View.GONE);
+        binding.btnPaste.setOnClickListener(v -> {
             FragmentActivity activity = requireActivity();
             dismiss();
             MessagePaste.fromClipboard(activity);
         });
 
         fundViewModel.getAllFunds().observe(getViewLifecycleOwner(), list -> {
-            boolean firstFill = fund.selectedId() == null;
-            fund.setFunds(list);
-            fromFund.setFunds(list);
-            toFund.setFunds(list);
+            boolean firstFill = fund.selected() == null;
+            funds = list;
+            showFunds();
             if (!isEditing() && firstFill) {
                 for (Fund each : list) {
                     if (each.isDefault()) {
@@ -330,10 +335,10 @@ public class TransactionFormSheet extends ExpandedSheet {
             }
             mainCurrency = Currencies.main(list);
             manyCurrencies = Currencies.inUse(list).size() > 1;
-            boolean firstFill = account.selectedId() == null;
-            account.setAccounts(list);
-            fromAccount.setAccounts(list);
-            toAccount.setAccounts(list);
+            boolean firstFill = account.selected() == null;
+            accounts = list;
+            showFunds(); // Their balances put the main currency first
+            showAccounts();
             if (!isEditing() && firstFill) {
                 // The account it goes to is left for the person to pick: the default would only be refused
                 for (Account each : list) {
@@ -352,9 +357,17 @@ public class TransactionFormSheet extends ExpandedSheet {
             fillAccountsForEdit();
             onTypeChanged();
         });
+        fundViewModel.getBalances().observe(getViewLifecycleOwner(), list -> {
+            fundBalances = CurrencyTotals.byId(list);
+            showFunds();
+        });
+        accountViewModel.getBalances().observe(getViewLifecycleOwner(), list -> {
+            accountBalances = CurrencyTotals.byId(list);
+            showAccounts();
+        });
         categoryViewModel.getAllCategories().observe(getViewLifecycleOwner(), list -> {
             categories = list;
-            buildCategoryChips();
+            showCategories();
         });
         billsViewModel.getRecurringPayments().observe(getViewLifecycleOwner(), list -> {
             bills = list;
@@ -367,7 +380,7 @@ public class TransactionFormSheet extends ExpandedSheet {
         });
 
         if (isEditing()) {
-            binding.chipMore.performClick();
+            showMore();
             Ui.observeOnce(viewModel.getTransaction(args.getLong(ARG_EDIT_ID)), getViewLifecycleOwner(), this::loadForEdit);
         }
         if (!isEditing() && binding.etAmount.getText().length() == 0) {
@@ -383,6 +396,31 @@ public class TransactionFormSheet extends ExpandedSheet {
             getDialog().getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                     | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         }
+    }
+
+    private void showDate() {
+        boolean today = android.text.format.DateUtils.isToday(date.getTimeInMillis());
+        binding.rowDate.tvValue.setText(today ? "Today, " + timeFormat.format(date.getTime())
+                : dateFormat.format(date.getTime()));
+    }
+
+    private void showMore() {
+        binding.groupMore.setVisibility(View.VISIBLE);
+        binding.rowMore.getRoot().setVisibility(View.GONE);
+    }
+
+    private void showFunds() {
+        List<PickerSheet.Option> options = PickerSheet.Option.funds(funds, fundBalances, mainCurrency);
+        fund.setOptions(options);
+        fromFund.setOptions(options);
+        toFund.setOptions(options);
+    }
+
+    private void showAccounts() {
+        List<PickerSheet.Option> options = PickerSheet.Option.accounts(accounts, accountBalances, mainCurrency);
+        account.setOptions(options);
+        fromAccount.setOptions(options);
+        toAccount.setOptions(options);
     }
 
     private boolean isEditing() {
@@ -419,7 +457,7 @@ public class TransactionFormSheet extends ExpandedSheet {
 
         if (args.containsKey(ARG_DATE)) {
             date.setTimeInMillis(args.getLong(ARG_DATE));
-            binding.chipDate.setText(dateFormat.format(date.getTime()));
+            showDate();
         }
         if (!args.getBoolean(ARG_DATE_WRITTEN)) {
             binding.tvMessageHint.setText("The message doesn't say when, so the date is today's. Change it if needed.");
@@ -430,7 +468,7 @@ public class TransactionFormSheet extends ExpandedSheet {
             String receiver = args.getString(ARG_RECEIVER);
             if (receiver != null && !receiver.isEmpty()) {
                 binding.etReceiver.setText(receiver);
-                binding.chipMore.performClick();
+                showMore();
             }
         }
     }
@@ -469,7 +507,7 @@ public class TransactionFormSheet extends ExpandedSheet {
         editing = transaction;
         binding.etAmount.setText(Money.plain(transaction.getAmount()));
         date.setTime(transaction.getDate());
-        binding.chipDate.setText(dateFormat.format(date.getTime()));
+        showDate();
         showBills();
         binding.etNote.setText(transaction.getDescription());
         binding.etReceiver.setText(transaction.getReceiverName());
@@ -477,7 +515,6 @@ public class TransactionFormSheet extends ExpandedSheet {
             // Either kind can be turned into the other, but not into an expense or income
             showPairChoices(true);
             binding.typeToggle.check(R.id.btnTransfer);
-            binding.tilBill.setVisibility(View.GONE);
             Ui.observeOnce(viewModel.getTransferLegs(transaction.getTransferGroupId()), getViewLifecycleOwner(), legs -> {
                 for (Transaction leg : legs) {
                     if ("DEBIT".equals(leg.getTransactionType())) {
@@ -509,7 +546,7 @@ public class TransactionFormSheet extends ExpandedSheet {
             } else {
                 suggestedCategory = transaction.getCategory();
             }
-            buildCategoryChips();
+            showCategories();
             fillAccountsForEdit();
             fillBillForEdit();
             if (transaction.isNeedsReview() && transaction.getLinkedRecurringPaymentId() == null) {
@@ -602,18 +639,20 @@ public class TransactionFormSheet extends ExpandedSheet {
         binding.pickCategory.getRoot().setVisibility(pair ? View.GONE : View.VISIBLE);
         binding.pickFund.getRoot().setVisibility(pair ? View.GONE : View.VISIBLE);
         binding.pickAccount.getRoot().setVisibility(!pair || (move && manyCurrencies) ? View.VISIBLE : View.GONE);
-        binding.groupTransfer.setVisibility(pair ? View.VISIBLE : View.GONE);
         boolean fundsShown = move || editingChangesFund;
         binding.pickFromFund.getRoot().setVisibility(fundsShown ? View.VISIBLE : View.GONE);
         binding.pickToFund.getRoot().setVisibility(fundsShown ? View.VISIBLE : View.GONE);
         binding.pickFromAccount.getRoot().setVisibility(transfer ? View.VISIBLE : View.GONE);
         binding.pickToAccount.getRoot().setVisibility(transfer ? View.VISIBLE : View.GONE);
         binding.tilReceiver.setVisibility(pair ? View.GONE : View.VISIBLE);
+        binding.tilBill.setVisibility(pair ? View.GONE : View.VISIBLE);
+        binding.rowMore.tvLabel.setText(pair ? "Note"
+                : isIncomeMode() ? "Received from, note, bill, receipt" : "Paid to, note, bill, receipt");
         // A transfer is two rows, so a receipt would belong to only one side of it
         receiptStrip.setVisible(!pair);
         binding.tilReceiver.setHint(isIncomeMode() ? "Received from" : "Paid to");
         selectedCategoryStillValid();
-        buildCategoryChips();
+        showCategories();
         onCurrencyChanged();
     }
 
@@ -626,12 +665,12 @@ public class TransactionFormSheet extends ExpandedSheet {
 
     /** The amount is in the currency of the account it comes from. */
     private String amountCurrency() {
-        return currencyOf(isTransferMode() ? fromAccount.selectedId() : account.selectedId());
+        return currencyOf(isTransferMode() ? fromAccount.selected() : account.selected());
     }
 
     /** A transfer between accounts in different currencies arrives as a different amount. */
     private boolean crossCurrency() {
-        return isTransferMode() && !currencyOf(fromAccount.selectedId()).equals(currencyOf(toAccount.selectedId()));
+        return isTransferMode() && !currencyOf(fromAccount.selected()).equals(currencyOf(toAccount.selected()));
     }
 
     private void onCurrencyChanged() {
@@ -642,7 +681,7 @@ public class TransactionFormSheet extends ExpandedSheet {
         boolean cross = crossCurrency();
         binding.tilReceived.setVisibility(cross ? View.VISIBLE : View.GONE);
         if (cross) {
-            String to = currencyOf(toAccount.selectedId());
+            String to = currencyOf(toAccount.selected());
             binding.tilReceived.setHint("Amount received, in " + to);
             binding.tilReceived.setPrefixText(Money.symbol(to));
         }
@@ -663,8 +702,7 @@ public class TransactionFormSheet extends ExpandedSheet {
         selectedCategory = null;
     }
 
-    private void buildCategoryChips() {
-        binding.pickCategory.chips.removeAllViews();
+    private void showCategories() {
         String type = isIncomeMode() ? "INCOME" : "EXPENSE";
         // Waits for the list so the default category, which nobody guessed, is never shown as picked
         if (suggestedCategory != null && selectedCategory == null && !categories.isEmpty()) {
@@ -686,24 +724,8 @@ public class TransactionFormSheet extends ExpandedSheet {
         if (selectedCategory != null) {
             names.add(selectedCategory);
         }
-        for (String name : names) {
-            Chip chip = new Chip(new ContextThemeWrapper(requireContext(), R.style.ThemeOverlay_ExpenseMate_FormChips),
-                    null, com.google.android.material.R.attr.chipStyle);
-            chip.setText(name);
-            chip.setCheckable(true);
-            chip.setCheckedIconVisible(false);
-            chip.setChecked(name.equals(selectedCategory));
-            chip.setOnClickListener(v -> {
-                selectedCategory = chip.isChecked() ? name : null;
-                binding.pickCategory.tvLabel.setText("Category");
-                binding.pickCategory.tvLabel.setTextColor(requireContext().getColor(R.color.on_surface_variant));
-            });
-            binding.pickCategory.chips.addView(chip);
-            if (chip.isChecked()) {
-                binding.pickCategory.scroll.post(() -> binding.pickCategory.scroll.smoothScrollTo(
-                        Math.max(0, chip.getLeft() - binding.pickCategory.chips.getPaddingStart()), 0));
-            }
-        }
+        category.setOptions(PickerSheet.Option.categories(names));
+        category.select(selectedCategory);
     }
 
     private void updateSaveLabel() {
@@ -735,9 +757,9 @@ public class TransactionFormSheet extends ExpandedSheet {
         Long toAccountId;
         if (isMoveMode()) {
             // Both sides stay in one account, so only the funds change
-            fromFundId = fromFund.selectedId();
-            toFundId = toFund.selectedId();
-            fromAccountId = account.selectedId();
+            fromFundId = fromFund.selected();
+            toFundId = toFund.selected();
+            fromAccountId = account.selected();
             toAccountId = fromAccountId;
             boolean same = fromFundId != null && fromFundId.equals(toFundId);
             fromFund.setError(fromFundId == null ? "Choose the fund it comes from" : null);
@@ -748,18 +770,18 @@ public class TransactionFormSheet extends ExpandedSheet {
                 return;
             }
         } else {
-            fromAccountId = fromAccount.selectedId();
-            toAccountId = toAccount.selectedId();
+            fromAccountId = fromAccount.selected();
+            toAccountId = toAccount.selected();
             boolean same = fromAccountId != null && fromAccountId.equals(toAccountId);
             fromAccount.setError(fromAccountId == null ? "Choose the account it leaves" : null);
             toAccount.setError(toAccountId == null ? "Choose the account it reaches"
                     : same ? "Pick another account" : null);
             if (editingChangesFund) {
-                fromFundId = fromFund.selectedId();
-                toFundId = toFund.selectedId();
+                fromFundId = fromFund.selected();
+                toFundId = toFund.selected();
             } else {
                 // The money keeps its purpose: the fund it had, or everyday money for a new transfer
-                fromFundId = fund.selectedId();
+                fromFundId = fund.selected();
                 toFundId = fromFundId;
             }
             if (fromAccountId == null || toAccountId == null || same || fromFundId == null || toFundId == null) {
@@ -805,16 +827,15 @@ public class TransactionFormSheet extends ExpandedSheet {
     }
 
     private void saveTransaction(double amount) {
-        Long fundId = fund.selectedId();
-        Long accountId = account.selectedId();
+        Long fundId = fund.selected();
+        Long accountId = account.selected();
         fund.setError(fundId == null ? "Choose a fund" : null);
         account.setError(accountId == null ? "Choose an account" : null);
         if (fundId == null || accountId == null) {
             return;
         }
         if (selectedCategory == null) {
-            binding.pickCategory.tvLabel.setText("Choose a category");
-            binding.pickCategory.tvLabel.setTextColor(requireContext().getColor(R.color.alert));
+            category.setError("Choose a category");
             return;
         }
 

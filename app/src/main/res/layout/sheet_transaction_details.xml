@@ -65,66 +65,23 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:orientation="vertical">
+            android:background="@drawable/bg_field_group"
+            android:clipToOutline="true"
+            android:divider="@drawable/divider_row"
+            android:orientation="vertical"
+            android:showDividers="middle">
 
-            <TextView
-                style="@style/Text.ExpenseMate.Sub"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/transaction_details_category" />
+            <include
+                android:id="@+id/pickCategory"
+                layout="@layout/item_pick_row" />
 
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:scrollbars="none">
+            <include
+                android:id="@+id/pickFund"
+                layout="@layout/item_pick_row" />
 
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/chipsCategory"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:singleLine="true"
-                    app:singleSelection="true" />
-            </HorizontalScrollView>
-
-            <TextView
-                style="@style/Text.ExpenseMate.Sub"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/transaction_details_fund" />
-
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:scrollbars="none">
-
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/chipsFund"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:singleLine="true"
-                    app:singleSelection="true" />
-            </HorizontalScrollView>
-
-            <TextView
-                style="@style/Text.ExpenseMate.Sub"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/transaction_details_account" />
-
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:scrollbars="none">
-
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/chipsAccount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:singleLine="true"
-                    app:singleSelection="true" />
-            </HorizontalScrollView>
+            <include
+                android:id="@+id/pickAccount"
+                layout="@layout/item_pick_row" />
         </LinearLayout>
 
         <LinearLayout

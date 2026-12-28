@@ -14,7 +14,6 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.expensemate.R;
 import com.example.expensemate.data.Account;
-import com.example.expensemate.data.Balance;
 import com.example.expensemate.data.Fund;
 import com.example.expensemate.databinding.FragmentWalletBinding;
 import com.example.expensemate.databinding.ItemAccountBinding;
@@ -129,11 +128,11 @@ public class WalletFragment extends Fragment {
             render();
         });
         fundViewModel.getBalances().observe(getViewLifecycleOwner(), list -> {
-            fundBalances = byId(list);
+            fundBalances = CurrencyTotals.byId(list);
             render();
         });
         accountViewModel.getBalances().observe(getViewLifecycleOwner(), list -> {
-            accountBalances = byId(list);
+            accountBalances = CurrencyTotals.byId(list);
             render();
         });
         render();
@@ -143,16 +142,6 @@ public class WalletFragment extends Fragment {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_SEGMENT, segment);
-    }
-
-    static Map<Long, CurrencyTotals> byId(List<Balance> balances) {
-        Map<Long, CurrencyTotals> totals = new HashMap<>();
-        if (balances != null) {
-            for (Balance balance : balances) {
-                totals.computeIfAbsent(balance.id, id -> new CurrencyTotals()).add(balance.currency, balance.balance);
-            }
-        }
-        return totals;
     }
 
     private void add() {

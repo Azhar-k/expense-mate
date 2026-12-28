@@ -465,6 +465,12 @@ public class ScreensTest {
         settle();
         TransactionFormSheet.showAdd(activity);
         shootDialog("add_sheet");
+        Dialog addSheet = ShadowDialog.getLatestDialog();
+        for (int row : new int[] { R.id.pickCategory, R.id.pickFund }) {
+            addSheet.findViewById(row).performClick();
+            shootDialog(row == R.id.pickFund ? "fund_picker" : "category_picker");
+            ShadowDialog.getLatestDialog().dismiss();
+        }
         ((androidx.fragment.app.DialogFragment) activity.getSupportFragmentManager()
                 .findFragmentByTag("transaction_form")).dismiss();
         settle();
@@ -541,29 +547,37 @@ public class ScreensTest {
         return null;
     }
 
-    /** Taps a category chip: the details sheet's own row, or the add form's category picker. */
-    private static void clickChip(Dialog dialog, String label) {
-        android.view.ViewGroup chips = dialog.findViewById(R.id.chipsCategory);
-        if (chips == null) {
-            chips = dialog.findViewById(R.id.pickCategory).findViewById(R.id.chips);
-        }
-        clickChip(chips, label);
-    }
-
-    /** Taps a chip in one of the add form's pickers, such as the "to" account. */
-    private static void clickChip(Dialog dialog, int picker, String label) {
-        clickChip((android.view.ViewGroup) dialog.findViewById(picker).findViewById(R.id.chips), label);
-    }
-
-    private static void clickChip(android.view.ViewGroup chips, String label) {
-        for (int i = 0; i < chips.getChildCount(); i++) {
-            TextView chip = (TextView) chips.getChildAt(i);
-            if (label.contentEquals(chip.getText())) {
-                chip.performClick();
+    /** Opens a row's picker, checks nothing is hidden and taps the choice. */
+    private void pick(Dialog dialog, int row, String label) throws Exception {
+        dialog.findViewById(row).performClick();
+        settle();
+        Dialog picker = ShadowDialog.getLatestDialog();
+        assertTrue("Opens a picker", picker != dialog);
+        View root = picker.getWindow().getDecorView();
+        layOut(root);
+        androidx.recyclerview.widget.RecyclerView list = picker.findViewById(R.id.list);
+        List<String> seen = new ArrayList<>();
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View choice = list.getChildAt(i);
+            String name = ((TextView) choice.findViewById(R.id.tvName)).getText().toString();
+            seen.add(name);
+            if (label.equals(name)) {
+                choice.performClick();
+                settle();
+                assertTrue("Closes once picked", !picker.isShowing());
+                assertEquals(label, value(dialog, row));
                 return;
             }
         }
-        throw new AssertionError("No chip " + label);
+        throw new AssertionError("No choice " + label + " in " + seen);
+    }
+
+    private static String value(Dialog dialog, int row) {
+        return ((TextView) dialog.findViewById(row).findViewById(R.id.tvValue)).getText().toString();
+    }
+
+    private static String label(Dialog dialog, int row) {
+        return ((TextView) dialog.findViewById(row).findViewById(R.id.tvLabel)).getText().toString();
     }
 
     @Test
@@ -579,10 +593,11 @@ public class ScreensTest {
         ((TextView) dialog.findViewById(R.id.etReceiver)).setText("Test Cafe");
         dialog.findViewById(R.id.btnSave).performClick();
         settle();
-        assertEquals("Choose a category", ((TextView) dialog.findViewById(R.id.pickCategory).findViewById(R.id.tvLabel)).getText().toString());
+        assertEquals("Choose a category", value(dialog, R.id.pickCategory));
+        assertEquals("Daily money is filled in", "Everyday", value(dialog, R.id.pickFund));
         assertEquals(before, allRows().size());
 
-        clickChip(dialog, "Eating out");
+        pick(dialog, R.id.pickCategory, "Eating out");
         dialog.findViewById(R.id.btnSave).performClick();
         settle();
         Transaction saved = findByReceiver("Test Cafe");
@@ -600,7 +615,7 @@ public class ScreensTest {
         ((com.google.android.material.button.MaterialButtonToggleGroup) dialog.findViewById(R.id.typeToggle))
                 .check(R.id.btnIncome);
         settle();
-        clickChip(dialog, "Business");
+        pick(dialog, R.id.pickCategory, "Business");
     }
 
     @Test
@@ -626,12 +641,13 @@ public class ScreensTest {
         assertEquals(View.GONE, dialog.findViewById(R.id.pickAccount).getVisibility());
         assertEquals(View.GONE, dialog.findViewById(R.id.pickFromAccount).getVisibility());
 
-        clickChip(dialog, R.id.pickToFund, "Everyday");
+        pick(dialog, R.id.pickToFund, "Everyday");
         dialog.findViewById(R.id.btnSave).performClick();
         settle();
         assertEquals("A move to the same fund moves nothing", before, allRows().size());
+        assertEquals("Pick another fund", label(dialog, R.id.pickToFund));
 
-        clickChip(dialog, R.id.pickToFund, "Savings");
+        pick(dialog, R.id.pickToFund, "Savings");
         dialog.findViewById(R.id.btnSave).performClick();
         settle();
 
@@ -660,8 +676,9 @@ public class ScreensTest {
         dialog.findViewById(R.id.btnSave).performClick();
         settle();
         assertEquals("Nowhere to go picked yet", before, allRows().size());
+        assertEquals("Choose the account it reaches", value(dialog, R.id.pickToAccount));
 
-        clickChip(dialog, R.id.pickToAccount, "Household");
+        pick(dialog, R.id.pickToAccount, "Household");
         dialog.findViewById(R.id.btnSave).performClick();
         settle();
 
@@ -692,7 +709,9 @@ public class ScreensTest {
         settle();
         Dialog dialog = ShadowDialog.getLatestDialog();
 
-        clickChip(dialog, "Charity");
+        assertEquals("Default", value(dialog, R.id.pickCategory));
+        assertEquals("Category · tap to confirm", label(dialog, R.id.pickCategory));
+        pick(dialog, R.id.pickCategory, "Charity");
         settle();
         Transaction updated = findByReceiver("Ravi K.");
         assertEquals("Charity", updated.getCategory());
@@ -706,6 +725,44 @@ public class ScreensTest {
         dialog.findViewById(R.id.btnDelete).performClick();
         settle();
         assertEquals(before - 1, allRows().size());
+    }
+
+    @Test
+    public void confirmingAnUnreviewedCategoryCountsAsAChoice() throws Exception {
+        Transaction row = findByReceiver("Ravi K.");
+        assertTrue(row.isNeedsReview());
+        TransactionDetailsSheet.show(activity, row.getId());
+        settle();
+        Dialog dialog = ShadowDialog.getLatestDialog();
+        pick(dialog, R.id.pickCategory, "Default");
+        Transaction updated = findByReceiver("Ravi K.");
+        assertEquals("Default", updated.getCategory());
+        assertTrue(!updated.isNeedsReview());
+        assertEquals("Category", label(dialog, R.id.pickCategory));
+    }
+
+    @Test
+    public void aLongPickerCanBeSearched() throws Exception {
+        Thread adder = new Thread(() -> {
+            for (int i = 1; i <= 30; i++) {
+                database.categoryDao().insertCategory(new Category("Extra " + i, "EXPENSE"));
+            }
+        });
+        adder.start();
+        adder.join();
+        settle();
+        Dialog dialog = openAddSheet();
+        dialog.findViewById(R.id.pickCategory).performClick();
+        settle();
+        Dialog picker = ShadowDialog.getLatestDialog();
+        TextView search = picker.findViewById(R.id.etSearch);
+        assertEquals(View.VISIBLE, search.getVisibility());
+        androidx.recyclerview.widget.RecyclerView list = picker.findViewById(R.id.list);
+        assertEquals(36, list.getAdapter().getItemCount());
+        search.setText("eXtra 30");
+        assertEquals(1, list.getAdapter().getItemCount());
+        search.setText("zzz");
+        assertEquals(View.VISIBLE, picker.findViewById(R.id.tvNone).getVisibility());
     }
 
     @Test

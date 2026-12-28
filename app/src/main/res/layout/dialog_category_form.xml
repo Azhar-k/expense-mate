@@ -4,7 +4,7 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <com.google.android.material.button.MaterialButtonToggleGroup
+    <com.example.expensemate.ui.common.SegmentGroup
         android:id="@+id/typeToggle"
         style="@style/Widget.ExpenseMate.SegmentGroup"
         android:layout_width="match_parent"
@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/category_form_income" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
+    </com.example.expensemate.ui.common.SegmentGroup>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilName"

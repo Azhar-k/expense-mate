@@ -27,12 +27,16 @@ import com.example.expensemate.databinding.SheetTransactionDetailsBinding;
 import com.example.expensemate.ui.audit.AuditNames;
 import com.example.expensemate.ui.audit.AuditText;
 import com.example.expensemate.ui.common.ExpandedSheet;
+import com.example.expensemate.ui.common.PickRow;
+import com.example.expensemate.ui.common.PickerSheet;
 import com.example.expensemate.ui.common.ReceiptStrip;
 import com.example.expensemate.ui.common.TransactionText;
 import com.example.expensemate.ui.common.Ui;
 import com.example.expensemate.ui.loans.LoanActions;
 import com.example.expensemate.ui.loans.LoanDetailsSheet;
 import com.example.expensemate.ui.loans.LoanForm;
+import com.example.expensemate.util.Currencies;
+import com.example.expensemate.util.CurrencyTotals;
 import com.example.expensemate.util.Dates;
 import com.example.expensemate.util.Money;
 import com.example.expensemate.util.Receipts;
@@ -42,8 +46,6 @@ import com.example.expensemate.viewmodel.FundViewModel;
 import com.example.expensemate.viewmodel.LoanViewModel;
 import com.example.expensemate.viewmodel.RecurringPaymentsViewModel;
 import com.example.expensemate.viewmodel.TransactionViewModel;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -70,6 +72,11 @@ public class TransactionDetailsSheet extends ExpandedSheet {
     private Map<Long, String> accountNames = new HashMap<>();
     private List<Fund> funds = new ArrayList<>();
     private List<Account> accounts = new ArrayList<>();
+    private Map<Long, CurrencyTotals> fundBalances; // Null until they are known
+    private Map<Long, CurrencyTotals> accountBalances;
+    private PickRow<String> category;
+    private PickRow<Long> fund;
+    private PickRow<Long> account;
     private List<LoanSummary> loans = new ArrayList<>();
     private LoanViewModel loanViewModel;
     private final SimpleDateFormat whenFormat = Dates.withTime(Dates.DAY_MONTH_YEAR);
@@ -102,6 +109,13 @@ public class TransactionDetailsSheet extends ExpandedSheet {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         ViewModelProvider provider = new ViewModelProvider(requireActivity());
         viewModel = provider.get(TransactionViewModel.class);
+
+        category = PickRow.category(binding.pickCategory);
+        fund = PickRow.fund(binding.pickFund, "Fund");
+        account = PickRow.account(binding.pickAccount, "Account");
+        category.setOnPick(name -> edit(() -> viewModel.setCategory(transaction, name)));
+        fund.setOnPick(id -> edit(() -> viewModel.setFund(transaction.getId(), id)));
+        account.setOnPick(id -> edit(() -> viewModel.setAccount(transaction.getId(), id)));
 
         binding.btnEdit.setOnClickListener(v -> {
             FragmentActivity activity = requireActivity();
@@ -159,6 +173,14 @@ public class TransactionDetailsSheet extends ExpandedSheet {
             fundNames = names;
             this.funds = funds;
             historyNames.setFunds(funds);
+            render();
+        });
+        provider.get(FundViewModel.class).getBalances().observe(getViewLifecycleOwner(), list -> {
+            fundBalances = CurrencyTotals.byId(list);
+            render();
+        });
+        provider.get(AccountViewModel.class).getBalances().observe(getViewLifecycleOwner(), list -> {
+            accountBalances = CurrencyTotals.byId(list);
             render();
         });
         provider.get(CategoryViewModel.class).getAllCategories().observe(getViewLifecycleOwner(), list -> {
@@ -303,9 +325,12 @@ public class TransactionDetailsSheet extends ExpandedSheet {
         binding.tvAmount.setTextColor(requireContext().getColor(credit ? R.color.credit : R.color.on_surface));
 
         binding.groupCategory.setVisibility(View.VISIBLE);
-        buildCategoryChips(credit);
-        buildFundChips(transaction.getFundId());
-        buildAccountChips(transaction.getAccountId());
+        showCategory(credit);
+        String mainCurrency = Currencies.main(accounts);
+        fund.setOptions(PickerSheet.Option.funds(funds, fundBalances, mainCurrency));
+        fund.select(transaction.getFundId());
+        account.setOptions(PickerSheet.Option.accounts(accounts, accountBalances, mainCurrency));
+        account.select(transaction.getAccountId());
 
         if (TransactionText.hasText(transaction.getReceiverName())) {
             Ui.addKeyValue(binding.details, credit ? "Received from" : "Paid to", transaction.getReceiverName());
@@ -382,69 +407,22 @@ public class TransactionDetailsSheet extends ExpandedSheet {
         return "None";
     }
 
-    private void buildCategoryChips(boolean credit) {
-        binding.chipsCategory.removeAllViews();
+    private void showCategory(boolean credit) {
         String type = credit ? "INCOME" : "EXPENSE";
         Set<String> names = new LinkedHashSet<>();
-        // A row waiting for review shows its default first, unselected until someone confirms it
+        // A row waiting for review shows its category, not chosen until someone confirms it
         names.add(transaction.getCategory());
         for (Category category : categories) {
             if (category.getType().equals(type)) {
                 names.add(category.getName());
             }
         }
-        for (String name : names) {
-            Chip chip = new Chip(requireContext(), null, com.google.android.material.R.attr.chipStyle);
-            chip.setText(name);
-            chip.setCheckable(true);
-            chip.setCheckedIconVisible(false);
-            chip.setChecked(!transaction.isNeedsReview() && name.equals(transaction.getCategory()));
-            chip.setOnClickListener(v -> edit(() -> viewModel.setCategory(transaction, name)));
-            binding.chipsCategory.addView(chip);
+        category.setOptions(PickerSheet.Option.categories(names));
+        if (transaction.isNeedsReview()) {
+            category.showUnconfirmed(transaction.getCategory());
+        } else {
+            category.select(transaction.getCategory());
         }
-    }
-
-    // The current choice comes first, so it is in view without scrolling
-    private void buildFundChips(Long selected) {
-        ChipGroup group = binding.chipsFund;
-        group.removeAllViews();
-        for (Fund fund : funds) {
-            if (selected != null && fund.getId() == selected) {
-                addChip(group, fund.getName(), true, () -> viewModel.setFund(transaction.getId(), fund.getId()));
-            }
-        }
-        for (Fund fund : funds) {
-            if (selected == null || fund.getId() != selected) {
-                addChip(group, fund.getName(), false, () -> viewModel.setFund(transaction.getId(), fund.getId()));
-            }
-        }
-    }
-
-    private void buildAccountChips(Long selected) {
-        ChipGroup group = binding.chipsAccount;
-        group.removeAllViews();
-        for (Account account : accounts) {
-            if (selected != null && account.getId() == selected) {
-                addChip(group, account.getName(), true,
-                        () -> viewModel.setAccount(transaction.getId(), account.getId()));
-            }
-        }
-        for (Account account : accounts) {
-            if (selected == null || account.getId() != selected) {
-                addChip(group, account.getName(), false,
-                        () -> viewModel.setAccount(transaction.getId(), account.getId()));
-            }
-        }
-    }
-
-    private void addChip(ChipGroup group, String name, boolean checked, Runnable onPick) {
-        Chip chip = new Chip(requireContext(), null, com.google.android.material.R.attr.chipStyle);
-        chip.setText(name);
-        chip.setCheckable(true);
-        chip.setCheckedIconVisible(false);
-        chip.setChecked(checked);
-        chip.setOnClickListener(v -> edit(onPick));
-        group.addView(chip);
     }
 
     // Can arrive after the sheet has closed, so it needs nothing from the view
