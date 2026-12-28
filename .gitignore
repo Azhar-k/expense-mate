@@ -21,3 +21,6 @@ keystore.properties
 
 # Firebase settings for the debug build, see relay/README.md
 app/google-services.json
+
+# Cloudflare deploy tool cache
+.wrangler/
