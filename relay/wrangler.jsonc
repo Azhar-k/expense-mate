@@ -5,8 +5,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["global_fetch_strictly_public"],
   "vars": {
-    // The address Claude is given, without a path. Set it to the deployed address before deploying.
-    "PUBLIC_URL": "http://localhost:8787",
+    // The address Claude is given, without a path. `npm run dev` replaces it with the local one.
+    "PUBLIC_URL": "https://expense-mate-relay.expense-mate.workers.dev",
     "ANSWER_TIMEOUT_MS": "30000"
   },
   // `wrangler deploy` creates the namespace the first time

@@ -44,7 +44,7 @@ The broadcast stands in for the push. **Check for requests now** in the app does
    key and keep the file outside this repository.
 2. **Cloudflare.** Run `npx wrangler login`. Set `PUBLIC_URL` in `wrangler.jsonc` to
    `https://expense-mate-relay.<your-subdomain>.workers.dev`, with no slash at the end.
-3. **Deploy.** Run `npm run deploy`, then `npx wrangler secret put FCM_SERVICE_ACCOUNT` and paste the whole key file.
+3. **Deploy.** Run `npm run deploy` and check it with `npm run live -- <address>`. Then run `npx wrangler secret put FCM_SERVICE_ACCOUNT` and paste the whole key file.
 4. **App.** Optionally add `relay.url=https://...` to `local.properties` to fill in the address. Build the debug app
    and install it on the phone.
 5. **Link.** Open **Claude access (test)** and get a code. In Claude, add a custom connector with the address shown,

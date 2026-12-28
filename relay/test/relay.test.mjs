@@ -80,7 +80,7 @@ const openLinkPage = () => claude.openLinkPage(SITE, nextAddress());
 const link = async (phone) => claude.link(SITE, await phone.code());
 const rpc = (...args) => claude.rpc(SITE, ...args);
 const callTool = (...args) => claude.callTool(SITE, ...args);
-const lunch = { amount: 450, type: 'expense', category: 'Food' };
+const lunch = { amount: 98765.4321, type: 'expense', category: 'Food' };
 
 /****************************************************************************************************/
 
@@ -192,5 +192,7 @@ test('One address can only register so many phones', async () => {
 
 test('The log holds nothing personal', () => {
   assert.match(output, /"event":"answered"/);
-  assert.doesNotMatch(output, /450|Food|Choose one of|"mine"/);
+  // Ids and timings hold random digits, so the amount has a point, which they never do
+  const leaked = output.split("\n").filter((line) => /98765\.4321|Food|Choose one of|"mine"/.test(line));
+  assert.deepEqual(leaked, []);
 });
