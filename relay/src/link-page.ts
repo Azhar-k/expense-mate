@@ -1,4 +1,4 @@
-import { AuthorizationError, CimdFetchError, type ConsentDescription, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
+import { AuthorizationError, authorizationErrorRedirect, CimdFetchError, type ConsentDescription, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { log } from './log';
 
 type PageEnv = Env & { OAUTH_PROVIDER: OAuthHelpers };
@@ -44,16 +44,49 @@ async function submit(request: Request, env: PageEnv): Promise<Response> {
     log('wrong_code');
     return message('That code is wrong or has expired. Get a new one in Expense Mate, then connect again from Claude.');
   }
-  const { redirectTo } = await env.OAUTH_PROVIDER.completeAuthorization({
-    request: approved.request,
-    userId: phone,
-    metadata: {},
-    scope: approved.request.scope,
-    props: { phone },
-  });
-  log('linked', { phone });
-  approved.headers.set('Location', redirectTo);
-  return new Response(null, { status: 302, headers: approved.headers });
+  // The code only finds the phone. Nothing is granted until its user allows it there
+  const details = await env.OAUTH_PROVIDER.describeConsent(approved.request);
+  const link = { id: crypto.randomUUID(), number: fourDigits(), app: details.clientName, host: details.redirectHost };
+  if (!(await env.PHONES.getByName(phone).requestLink(link, approved.request))) {
+    return message('That phone is no longer set up. Get a new code in Expense Mate, then connect again from Claude.');
+  }
+  log('link_requested', { phone });
+  approved.headers.append('Set-Cookie', `${WAIT_COOKIE}=${phone}.${link.id}; Path=/authorize; Max-Age=300; Secure; HttpOnly; SameSite=Lax`);
+  approved.headers.set('Location', '/authorize/wait');
+  return new Response(null, { status: 303, headers: approved.headers });
+}
+
+/** Known only to the browser that typed the code, so only that browser can collect the access. */
+const WAIT_COOKIE = 'link_wait';
+
+/** Reloads itself until the user has decided on the phone, then goes back to Claude. */
+export async function waitPage(request: Request, env: PageEnv): Promise<Response> {
+  const [, phone, id] = /(?:^|; )link_wait=([0-9a-f-]{36})\.([0-9a-f-]{36})(?:;|$)/.exec(request.headers.get('Cookie') ?? '') ?? [];
+  const outcome = phone ? await env.PHONES.getByName(phone).linkOutcome(id) : { kind: 'gone' as const };
+  switch (outcome.kind) {
+    case 'waiting':
+      return html(waiting(outcome.number));
+    case 'refused':
+      log('link_refused', { phone });
+      return Response.redirect(authorizationErrorRedirect(outcome.authorization, 'access_denied'), 302);
+    case 'allowed': {
+      const { redirectTo } = await env.OAUTH_PROVIDER.completeAuthorization({
+        request: outcome.authorization,
+        userId: phone,
+        metadata: {},
+        scope: outcome.authorization.scope,
+        props: { phone },
+      });
+      log('linked', { phone });
+      return Response.redirect(redirectTo, 302);
+    }
+    case 'gone':
+      return message('This request has ended. Get a new code in Expense Mate, then connect again from Claude.');
+  }
+}
+
+function fourDigits(): string {
+  return String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
 }
 
 const escape = (value: string) => value.replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
@@ -82,9 +115,25 @@ ${details.redirectIsLoopback ? '<p><strong>This gives access to an app on your c
 </form></html>`;
 }
 
+function waiting(number: string): string {
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="2"><title>Allow it on your phone</title>${STYLE}
+<h1>Allow it on your phone</h1>
+<p>Go back to <strong>Claude access</strong> in Expense Mate. Allow the link only if it shows this number:</p>
+<p style="font-size:2.5rem;letter-spacing:.15em"><strong>${escape(number)}</strong></p>
+<p>Keep this page open. It goes back to Claude by itself.</p></html>`;
+}
+
 function message(text: string, status = 400): Response {
-  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Expense Mate</title>${STYLE}<p>${escape(text)}</p></html>`, {
+  return html(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Expense Mate</title>${STYLE}<p>${escape(text)}</p></html>`, status);
+}
+
+function html(body: string, status = 200): Response {
+  return new Response(body, {
     status,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "frame-ancestors 'none'" },
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': "frame-ancestors 'none'",
+      'Cache-Control': 'no-store',
+    },
   });
 }

@@ -45,9 +45,27 @@ export async function openLinkPage(site, headers = {}) {
   };
 }
 
-export async function link(site, code) {
+/** Reloads the waiting page the way a browser does, until it leads somewhere. */
+export async function waitForPhone(site, submitted, tries = 120) {
+  const Cookie = submitted.headers.getSetCookie().find((each) => each.startsWith('link_wait='))?.split(';')[0] ?? '';
+  for (; tries > 0; tries--) {
+    const page = await fetch(`${site}/authorize/wait`, { headers: { Cookie }, redirect: 'manual' });
+    if (page.status !== 200) return page;
+    await new Promise((done) => setTimeout(done, 1000));
+  }
+  throw new Error('Nobody decided on the phone');
+}
+
+export const numberOn = (html) => /<strong>(\d{4})<\/strong>/.exec(html)?.[1];
+
+/** @param decide called with the number the browser shows; by default a person decides on the phone */
+export async function link(site, code, decide = (number) => console.log(`Allow it on the phone if it shows ${number}`)) {
   const page = await openLinkPage(site);
-  const approved = await page.submit(code);
+  const submitted = await page.submit(code);
+  assert.equal(submitted.status, 303, await submitted.text());
+  const cookie = submitted.headers.getSetCookie().find((each) => each.startsWith('link_wait=')).split(';')[0];
+  await decide(numberOn(await (await fetch(`${site}/authorize/wait`, { headers: { Cookie: cookie } })).text()));
+  const approved = await waitForPhone(site, submitted);
   assert.equal(approved.status, 302, await approved.text());
   const back = new URL(approved.headers.get('Location'));
   assert.equal(back.origin + back.pathname, CALLBACK);

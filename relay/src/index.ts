@@ -1,6 +1,6 @@
 import { OAuthProvider, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { env as settings } from 'cloudflare:workers';
-import { linkPage } from './link-page';
+import { linkPage, waitPage } from './link-page';
 import { phoneApi } from './phone-api';
 import { mcpHandler } from './tools';
 
@@ -23,6 +23,9 @@ export default new OAuthProvider<Env>({
       const withHelpers = env as Env & { OAUTH_PROVIDER: OAuthHelpers };
       if (pathname === '/authorize') {
         return linkPage(request, withHelpers);
+      }
+      if (pathname === '/authorize/wait') {
+        return waitPage(request, withHelpers);
       }
       if (pathname === '/phone' || pathname.startsWith('/phone/')) {
         return phoneApi(request, withHelpers);

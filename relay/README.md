@@ -2,7 +2,8 @@
 
 Lets Claude reach Expense Mate on a phone. It is an MCP server that wakes the phone, hands it the request, and passes
 the answer back. It stores a phone's id, a hash of its secret and its push token, plus Claude's sign-in records.
-Requests and results are only ever in memory. The design is in [the plan](../docs/ASSISTANT_RELAY_PLAN.md).
+A link
+waiting for approval is kept for five minutes at most. Requests and results are only ever in memory. The design is in [the plan](../docs/ASSISTANT_RELAY_PLAN.md).
 
 This is phase 1: the app's side is in debug builds only.
 
@@ -11,7 +12,7 @@ This is phase 1: the app's side is in debug builds only.
 | `src/tools.ts` | The tools Claude sees. Keep in step with `AssistantTools.java` |
 | `src/phone.ts` | One phone's waiting requests |
 | `src/phone-api.ts` | What the app calls |
-| `src/link-page.ts`, `src/link-codes.ts` | Linking Claude to a phone with a one-time code |
+| `src/link-page.ts`, `src/link-codes.ts` | Linking Claude to a phone: a one-time code, then approval on the phone |
 | `src/push.ts` | Waking the phone through Firebase |
 
 ## Run it here
@@ -30,7 +31,7 @@ Try the emulator without Claude or Firebase: install the debug app, open **Claud
 `http://10.0.2.2:8787`, and get a code. Then:
 
 ```bash
-node test/fake-claude.mjs link "ABCD EFGH"
+node test/fake-claude.mjs link "ABCD EFGH"   # then allow it in the app
 node test/fake-claude.mjs get_spending_summary &
 adb -s emulator-5554 shell am broadcast -n com.example.expensemate/.assistant.WakeReceiver
 ```
@@ -48,7 +49,7 @@ The broadcast stands in for the push. **Check for requests now** in the app does
 4. **App.** Optionally add `relay.url=https://...` to `local.properties` to fill in the address. Build the debug app
    and install it on the phone.
 5. **Link.** Open **Claude access (test)** and get a code. In Claude, add a custom connector with the address shown,
-   and enter the code on the page that opens.
+   and enter the code on the page that opens. Go back to the app and allow the link if both show the same number.
 
 `google-services.json`, `.dev.vars` and `local.properties` are ignored by git. Keep the private key out too.
 
@@ -60,6 +61,6 @@ counts as good enough.
 
 ## Not done yet
 
-- Approving a link on the phone, and encrypting the relay credential on it. For now it is in the app's private storage
+- Encrypting the relay credential on the phone. For now it is in the app's private storage
 - A place in Settings, and unlinking as part of Delete all data. Turn access off first; otherwise the relay keeps the
   phone's record, though nothing can answer for it

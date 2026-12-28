@@ -3,7 +3,10 @@ package com.example.expensemate.assistant;
 import android.Manifest;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -17,12 +20,16 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.Lifecycle;
 
 import com.example.expensemate.BuildConfig;
 import com.example.expensemate.R;
+import com.example.expensemate.ui.common.AppLock;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.messaging.FirebaseMessaging;
+
+import org.json.JSONObject;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -35,6 +42,9 @@ public class LinkActivity extends AppCompatActivity {
         String run() throws Exception;
     }
 
+    private static final long LOOK_EVERY_MS = 2_000;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService background = Executors.newSingleThreadExecutor();
     private LinkState link;
     private EditText url;
@@ -42,6 +52,11 @@ public class LinkActivity extends AppCompatActivity {
     private Button code;
     private Button check;
     private Button off;
+    private LinearLayout decision;
+    private TextView question;
+    /** The link the user is being asked about, or null. */
+    private JSONObject asking;
+    private boolean busy;
     private ActivityResultLauncher<String> notifications;
 
     @Override
@@ -70,6 +85,16 @@ public class LinkActivity extends AppCompatActivity {
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         url.setText(link.url() != null ? link.url() : BuildConfig.RELAY_URL);
         column.addView(url);
+        decision = new LinearLayout(this);
+        decision.setOrientation(LinearLayout.VERTICAL);
+        question = new TextView(this);
+        question.setTextSize(18);
+        question.setPadding(0, space, 0, 0);
+        decision.addView(question);
+        button(decision, R.string.link_allow, () -> confirmAllow());
+        button(decision, R.string.link_refuse, () -> decide(asking, false));
+        column.addView(decision);
+        ask(null);
         code = button(column, R.string.link_code_button, () -> getCode());
         check = button(column, R.string.link_check, () -> RequestWorker.start(this));
         off = button(column, R.string.link_off, () -> turnOff());
@@ -87,6 +112,20 @@ public class LinkActivity extends AppCompatActivity {
             return insets;
         });
         render(null);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        AppLock.onShown(this);
+        handler.post(this::lookForLink);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        handler.removeCallbacksAndMessages(null);
+        AppLock.onHidden(this);
     }
 
     @Override
@@ -126,12 +165,75 @@ public class LinkActivity extends AppCompatActivity {
                 relay.setPushToken(Tasks.await(FirebaseMessaging.getInstance().getToken(), 20, TimeUnit.SECONDS));
             }
             String linkCode = relay.linkCode();
-            link.turnOn();
             return getString(R.string.link_code, link.url(), linkCode.substring(0, 4) + " " + linkCode.substring(4));
         });
     }
 
+    /** Keeps asking the relay, while this screen is open, whether someone has typed the code. */
+    private void lookForLink() {
+        if (busy || link.credential() == null) {
+            handler.postDelayed(this::lookForLink, LOOK_EVERY_MS);
+            return;
+        }
+        RelayClient relay = new RelayClient(link.url(), link.credential());
+        background.execute(() -> {
+            JSONObject found;
+            try {
+                found = relay.linkRequest();
+            } catch (Exception e) {
+                // Offline, or unlinked meanwhile. The next look may do better
+                found = null;
+            }
+            JSONObject request = found;
+            runOnUiThread(() -> {
+                if (!busy) {
+                    ask(request);
+                }
+                if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
+                    handler.postDelayed(this::lookForLink, LOOK_EVERY_MS);
+                }
+            });
+        });
+    }
+
+    private void ask(JSONObject request) {
+        asking = request;
+        decision.setVisibility(request == null ? View.GONE : View.VISIBLE);
+        if (request != null) {
+            question.setText(getString(R.string.link_question, request.optString("app"), request.optString("host"),
+                    request.optString("number")));
+        }
+    }
+
+    // Even with the app lock off: an unlocked phone left on a table should not be enough to give access away
+    private void confirmAllow() {
+        JSONObject request = asking;
+        if (AppLock.isAvailable(this)) {
+            AppLock.confirm(this, getString(R.string.link_confirm), () -> decide(request, true));
+        } else {
+            decide(request, true);
+        }
+    }
+
+    private void decide(JSONObject request, boolean allow) {
+        if (request == null) {
+            return;
+        }
+        ask(null);
+        run(() -> {
+            if (!new RelayClient(link.url(), link.credential()).decideLink(request.getString("id"), allow)) {
+                return getString(R.string.link_ended);
+            }
+            if (!allow) {
+                return getString(R.string.link_refused);
+            }
+            link.turnOn();
+            return getString(R.string.link_allowed);
+        });
+    }
+
     private void turnOff() {
+        ask(null);
         // Here first, so access ends even when the relay cannot be reached
         link.turnOff();
         run(() -> {
@@ -163,6 +265,7 @@ public class LinkActivity extends AppCompatActivity {
     }
 
     private void setBusy(boolean busy) {
+        this.busy = busy;
         code.setEnabled(!busy);
         check.setEnabled(!busy && link.isOn());
         off.setEnabled(!busy && link.credential() != null);

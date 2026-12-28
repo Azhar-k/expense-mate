@@ -62,6 +62,8 @@ function phoneWith(credential) {
     call,
     claim: async () => (await (await call('POST', '/claim')).json()).request,
     code: async () => (await (await call('POST', '/link-code')).json()).code,
+    linkRequest: async () => (await (await call('GET', '/link-request')).json()).request,
+    decide: async (id, allow) => (await call('POST', '/link-request', { id, allow })).status,
     async claimSoon() {
       for (let tries = 0; tries < 40; tries++) {
         const request = await this.claim();
@@ -77,7 +79,13 @@ function phoneWith(credential) {
 // Claude
 
 const openLinkPage = () => claude.openLinkPage(SITE, nextAddress());
-const link = async (phone) => claude.link(SITE, await phone.code());
+const link = async (phone) =>
+  claude.link(SITE, await phone.code(), async (number) => {
+    const request = await phone.linkRequest();
+    assert.equal(request.number, number);
+    assert.equal(await phone.decide(request.id, true), 204);
+  });
+const waitPage = async (submitted) => claude.waitForPhone(SITE, submitted, 1).catch(() => 'waiting');
 const rpc = (...args) => claude.rpc(SITE, ...args);
 const callTool = (...args) => claude.callTool(SITE, ...args);
 const lunch = { amount: 98765.4321, type: 'expense', category: 'Food' };
@@ -167,11 +175,49 @@ test('A link code works once, and a wrong one links nothing', async () => {
   const replaced = await phone.code();
   assert.equal((await (await openLinkPage()).submit(code)).status, 400, 'a new code replaces the old one');
   const spaced = `${replaced.slice(0, 4).toLowerCase()} ${replaced.slice(4)}`;
-  assert.equal((await (await openLinkPage()).submit(spaced)).status, 302);
+  assert.equal((await (await openLinkPage()).submit(spaced)).status, 303);
   assert.equal((await (await openLinkPage()).submit(replaced)).status, 400);
 
   const cancelled = await (await openLinkPage()).submit('', 'deny');
   assert.match(cancelled.headers.get('Location'), /error=access_denied/);
+});
+
+test('Typing the code gives no access until the phone allows it', async () => {
+  const [phone, other] = [await newPhone(), await newPhone()];
+  assert.equal(await phone.linkRequest(), null);
+  const submitted = await (await openLinkPage()).submit(await phone.code());
+  assert.equal(submitted.headers.get('Location'), '/authorize/wait');
+  assert.equal(await waitPage(submitted), 'waiting');
+
+  const request = await phone.linkRequest();
+  assert.deepEqual(Object.keys(request).sort(), ['app', 'host', 'id', 'number']);
+  assert.equal(request.host, 'claude.ai');
+  assert.equal(await other.linkRequest(), null);
+  assert.equal(await other.decide(request.id, true), 410, 'another phone cannot allow it');
+  assert.equal((await fetch(`${SITE}/authorize/wait`)).status, 400, 'another browser cannot collect it');
+
+  assert.equal(await phone.decide(request.id, true), 204);
+  assert.equal(await phone.decide(request.id, false), 410, 'it is decided once');
+  assert.match((await waitPage(submitted)).headers.get('Location'), /^https:\/\/claude\.ai\/.*code=/);
+  assert.equal((await waitPage(submitted)).status, 400, 'access is handed out once');
+});
+
+test('Refusing on the phone, a newer request and unlinking all end a waiting link', async () => {
+  const phone = await newPhone();
+  const refused = await (await openLinkPage()).submit(await phone.code());
+  assert.equal(await phone.decide((await phone.linkRequest()).id, false), 204);
+  const location = (await waitPage(refused)).headers.get('Location');
+  assert.match(location, /error=access_denied/);
+  assert.doesNotMatch(location, /[?&]code=/);
+
+  const first = await (await openLinkPage()).submit(await phone.code());
+  const old = await phone.linkRequest();
+  const second = await (await openLinkPage()).submit(await phone.code());
+  assert.equal(await phone.decide(old.id, true), 410);
+  assert.equal((await waitPage(first)).status, 400);
+  assert.equal(await waitPage(second), 'waiting');
+  await phone.call('DELETE', '');
+  assert.equal((await waitPage(second)).status, 400);
 });
 
 test('Unlinking ends Claude’s access and the phone’s', async () => {

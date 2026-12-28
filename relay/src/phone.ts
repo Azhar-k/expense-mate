@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import type { AuthRequest } from '@cloudflare/workers-oauth-provider';
 import { log } from './log';
 import { sendWakeUp } from './push';
 
@@ -17,6 +18,26 @@ export type Answer =
   /** The phone took the request and was not heard from again. */
   | { kind: 'unknown' };
 
+/** Somebody typed this phone's code. They get in only once the user allows it on the phone. */
+export interface LinkRequest {
+  id: string;
+  /** Shown in the browser and on the phone, so the user can tell their own request from someone else's. */
+  number: string;
+  app: string;
+  host: string;
+}
+
+export type LinkOutcome =
+  | { kind: 'waiting'; number: string }
+  | { kind: 'allowed' | 'refused'; authorization: AuthRequest }
+  | { kind: 'gone' };
+
+interface StoredLink extends LinkRequest {
+  authorization: AuthRequest;
+  expiresAt: number;
+  allowed?: boolean;
+}
+
 interface Waiting {
   tool: string;
   arguments: Record<string, unknown>;
@@ -26,6 +47,7 @@ interface Waiting {
 }
 
 const MOST_WAITING = 10;
+const LINK_LIFETIME_MS = 5 * 60 * 1000;
 
 /**
  * One linked phone. Requests wait in memory only, so nothing about anyone's money is stored. There is one of these
@@ -57,6 +79,60 @@ export class Phone extends DurableObject<Env> {
     }
     this.waiting.clear();
     await this.ctx.storage.deleteAll();
+  }
+
+  /** Asks the user to allow a link, in place of any earlier request. False when the phone is not registered. */
+  async requestLink(link: LinkRequest, authorization: AuthRequest): Promise<boolean> {
+    if (!(await this.ctx.storage.get('secretHash'))) {
+      return false;
+    }
+    const expiresAt = Date.now() + LINK_LIFETIME_MS;
+    await this.ctx.storage.put<StoredLink>('link', { ...link, authorization, expiresAt });
+    await this.ctx.storage.setAlarm(expiresAt);
+    return true;
+  }
+
+  /** What the user has to decide on, or null. */
+  async linkToDecide(): Promise<LinkRequest | null> {
+    const link = await this.currentLink();
+    if (!link || link.allowed !== undefined) {
+      return null;
+    }
+    return { id: link.id, number: link.number, app: link.app, host: link.host };
+  }
+
+  /** False when that request has expired, was replaced, or was decided before. */
+  async decideLink(id: string, allowed: boolean): Promise<boolean> {
+    const link = await this.currentLink();
+    if (link?.id !== id || link.allowed !== undefined) {
+      return false;
+    }
+    await this.ctx.storage.put<StoredLink>('link', { ...link, allowed });
+    return true;
+  }
+
+  /** For the browser that is waiting. A decision is handed out once. */
+  async linkOutcome(id: string): Promise<LinkOutcome> {
+    const link = await this.currentLink();
+    if (link?.id !== id) {
+      return { kind: 'gone' };
+    }
+    if (link.allowed === undefined) {
+      return { kind: 'waiting', number: link.number };
+    }
+    await this.ctx.storage.delete('link');
+    return { kind: link.allowed ? 'allowed' : 'refused', authorization: link.authorization };
+  }
+
+  private async currentLink(): Promise<StoredLink | undefined> {
+    const link = await this.ctx.storage.get<StoredLink>('link');
+    return link && link.expiresAt > Date.now() ? link : undefined;
+  }
+
+  async alarm(): Promise<void> {
+    if (!(await this.currentLink())) {
+      await this.ctx.storage.delete('link');
+    }
   }
 
   /** Wakes the phone and waits for its answer. */
@@ -98,12 +174,10 @@ export class Phone extends DurableObject<Env> {
 
   private async wake(): Promise<void> {
     const token = await this.ctx.storage.get<string>('pushToken');
-    if (!this.env.FCM_SERVICE_ACCOUNT) {
+    // The user can still open the app and check for requests
+    if (!this.env.FCM_SERVICE_ACCOUNT || !token) {
       log('push_not_configured');
       return;
-    }
-    if (!token) {
-      throw new Error('no_push_token');
     }
     await sendWakeUp(this.env.FCM_SERVICE_ACCOUNT, token);
   }

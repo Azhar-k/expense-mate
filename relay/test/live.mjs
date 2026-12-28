@@ -15,7 +15,12 @@ const phone = (method, path, body) =>
 
 let token;
 try {
-  token = await claude.link(site, (await (await phone('POST', '/link-code')).json()).code);
+  const { code } = await (await phone('POST', '/link-code')).json();
+  token = await claude.link(site, code, async (number) => {
+    const { request } = await (await phone('GET', '/link-request')).json();
+    assert.equal(request.number, number);
+    assert.equal((await phone('POST', '/link-request', { id: request.id, allow: true })).status, 204);
+  });
   console.log('Linked');
   for (let i = 0; i < CALLS; i++) {
     const started = Date.now();
@@ -25,7 +30,6 @@ try {
       ({ request } = await (await phone('POST', '/claim')).json());
     }
     assert.ok(request, 'the request reaches the phone');
-    // With Firebase set up, the made-up phone has no push token, so the relay may already have given up on it
     await phone('POST', '/result', { id: request.id, ok: true, body: { made_up: i } });
     const result = await reply;
     assert.ok(!result.isError, result.content[0].text);

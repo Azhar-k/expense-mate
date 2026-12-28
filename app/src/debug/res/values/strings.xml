@@ -6,7 +6,14 @@
     <string name="link_code_button">Get a link code</string>
     <string name="link_check">Check for requests now</string>
     <string name="link_off">Turn off and unlink</string>
-    <string name="link_code">In Claude, add a custom connector with this address:\n%1$s/mcp\n\nThen enter this code within 5 minutes:\n%2$s</string>
+    <string name="link_code">In Claude, add a custom connector with this address:\n%1$s/mcp\n\nThen enter this code within 5 minutes:\n%2$s\n\nCome back here afterwards to allow the link.</string>
+    <string name="link_question">Link %1$s to this phone?\n\nIt will be able to read your transactions and add new ones. Access goes to %2$s.\n\nAllow it only if you just typed the code yourself and the page shows this number:\n%3$s</string>
+    <string name="link_allow">Allow</string>
+    <string name="link_refuse">Don\'t allow</string>
+    <string name="link_confirm">Allow this link</string>
+    <string name="link_allowed">Allowed. Go back to the page where you typed the code.</string>
+    <string name="link_refused">Not allowed. Nobody was given access.</string>
+    <string name="link_ended">That request has ended. Get a new code to try again.</string>
     <string name="link_state_off">Off</string>
     <string name="link_state_on">On. Wake-up by push: %1$s</string>
     <string name="link_push_ready">ready</string>

@@ -56,6 +56,24 @@ final class RelayClient implements RequestRunner.Relay {
         return call("POST", "/link-code", null).getString("code");
     }
 
+    /** A link waiting for the user to allow it, or null. */
+    JSONObject linkRequest() throws IOException, JSONException {
+        return call("GET", "/link-request", null).optJSONObject("request");
+    }
+
+    /** False when that request has ended. */
+    boolean decideLink(String id, boolean allow) throws IOException, JSONException {
+        try {
+            call("POST", "/link-request", new JSONObject().put("id", id).put("allow", allow));
+            return true;
+        } catch (HttpException e) {
+            if (e.status == HttpURLConnection.HTTP_GONE) {
+                return false;
+            }
+            throw e;
+        }
+    }
+
     void setPushToken(String token) throws IOException, JSONException {
         call("PUT", "/push-token", new JSONObject().put("token", token));
     }

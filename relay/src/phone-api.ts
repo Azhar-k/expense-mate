@@ -6,6 +6,7 @@ import { log } from './log';
 const MOST_CHARACTERS = 140_000;
 
 const pushToken = z.object({ token: z.string().min(1).max(4096) });
+const decision = z.object({ id: z.uuid(), allow: z.boolean() });
 const result = z.object({ id: z.uuid(), ok: z.boolean(), body: z.record(z.string(), z.unknown()) });
 
 /** What the app calls. Everything but registering needs the secret that registering gave out. */
@@ -35,6 +36,15 @@ export async function phoneApi(request: Request, env: Env & { OAUTH_PROVIDER: OA
   switch (route) {
     case 'POST /phone/link-code':
       return Response.json(await env.LINK_CODES.getByName('all').create(id));
+    case 'GET /phone/link-request':
+      return Response.json({ request: await phone.linkToDecide() });
+    case 'POST /phone/link-request': {
+      const body = await read(request, decision);
+      if (!body) {
+        return problem(400);
+      }
+      return (await phone.decideLink(body.id, body.allow)) ? new Response(null, { status: 204 }) : problem(410);
+    }
     case 'POST /phone/claim':
       return Response.json({ request: await phone.claim() });
     case 'PUT /phone/push-token': {
